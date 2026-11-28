@@ -18,7 +18,8 @@ Imports:
     secfilings (>= 1.1.0),
     utils,
     quantmod,
-    zoo
+    zoo,
+    rlang
 Suggests:
     testthat (>= 3.0.0),
     withr,

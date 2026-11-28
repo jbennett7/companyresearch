@@ -1,15 +1,21 @@
+# Raw output of secfilings::get_companyfacts(), one row per reported fact.
+# Input for resolve_metrics() tests and for mocking get_companyfacts().
 make_facts <- function() {
     tibble::tribble(
         ~taxonomy, ~tag, ~unit, ~start, ~end, ~val, ~accn, ~form, ~filed,
+        # same fact under two tags: priority-1 tag must win (listed second on purpose)
         "us-gaap", "InterestExpense", "USD", "2025-01-01", "2025-03-31", 100, "A", "10-Q", "2025-05-01",
         "us-gaap", "InterestExpenseNonoperating", "USD", "2025-01-01", "2025-03-31", 100, "A", "10-Q", "2025-05-01",
+        # only the fallback tag reported: priority falls back per period
         "us-gaap", "InterestExpense", "USD", "2024-01-01", "2024-03-31", 90, "B", "10-Q", "2024-05-01",
+        # restated in a later 10-K: latest filed wins, first_filed keeps 2025-02-15
         "us-gaap", "Revenues", "USD", "2024-01-01", "2024-12-31", 1000, "C", "10-K", "2025-02-15",
         "us-gaap", "Revenues", "USD", "2024-01-01", "2024-12-31", 1010, "D", "10-K", "2026-02-15",
         "us-gaap", "Revenues", "USD", "2025-01-01", "2025-12-31", 1200, "D", "10-K", "2026-02-15",
         "us-gaap", "RevenueFromContractWithCustomerExcludingAssessedTax", "USD", "2025-01-01", "2025-12-31", 1150, "E", "10-K/A", "2026-04-01",
         "us-gaap", "Assets", "USD", NA_character_, "2024-12-31", 5000, "C", "10-K", "2025-02-15",
         "us-gaap", "Assets", "USD", NA_character_, "2024-12-31", 5000, "D", "10-K", "2026-02-15",
+        # unmapped taxonomy, unit and tag: all ignored
         "ifrs-full", "Assets", "USD", NA_character_, "2023-12-31", 4000, "F", "20-F", "2024-03-01",
         "us-gaap", "Revenues", "EUR", "2023-01-01", "2023-12-31", 800, "G", "10-K", "2024-02-15",
         "us-gaap", "GrossProfit", "USD", "2025-01-01", "2025-12-31", 400, "D", "10-K", "2026-02-15"
@@ -132,3 +138,49 @@ make_market_history <- function() {
     dplyr::select(metric, period, start, end, val, source, tag, filed, first_filed)
 }
 
+make_company_history <- function() {
+    dplyr::bind_rows(make_market_history(),
+        tibble::tribble(
+        ~metric, ~period, ~start, ~end, ~val, ~source, ~tag, ~filed, ~first_filed,
+        "net_income", "Q", "2023-01-01", "2023-03-31", 26, "reported", "NetIncomeLoss", "2023-04-15", "2023-04-15",
+        "net_income", "Q", "2023-04-01", "2023-06-30", 30, "reported", "NetIncomeLoss", "2023-08-15", "2023-08-15",
+        "net_income", "Q", "2023-07-01", "2023-09-30", 34, "reported", "NetIncomeLoss", "2023-10-15", "2023-10-15",
+        "net_income", "Q", "2023-10-01", "2023-12-31", 34, "derived", "NetIncomeLoss", "2024-02-20", "2024-02-20",
+        "net_income", "FY", "2023-01-01", "2023-12-31", 1000, "reported", "NetIncomeLoss", "2024-02-20", "2024-02-20",
+        "net_income", "Q", "2024-01-01", "2024-03-31", -150, "reported", "NetIncomeLoss", "2024-04-15", "2024-04-15",
+        "revenue", "Q", "2023-01-01", "2023-03-31", 34, "reported", "Revenues", "2023-04-15", "2023-04-15",
+        "revenue", "Q", "2023-04-01", "2023-06-30", 38, "reported", "Revenues", "2023-08-15", "2023-08-15",
+        "revenue", "Q", "2023-07-01", "2023-09-30", 40, "reported", "Revenues", "2023-10-15", "2023-10-15",
+        "revenue", "Q", "2023-10-01", "2023-12-31", 40, "derived", "Revenues", "2024-02-20", "2024-02-20",
+        "revenue", "Q", "2024-01-01", "2024-03-31", 38, "reported", "Revenues", "2024-04-15", "2024-04-15",
+        "operating_income", "Q", "2023-01-01", "2023-03-31", 10, "reported", "OperatingIncome", "2023-04-15", "2023-04-15",
+        "operating_income", "Q", "2023-04-01", "2023-06-30", 12, "reported", "OperatingIncome", "2023-08-15", "2023-08-15",
+        "operating_income", "Q", "2023-07-01", "2023-09-30", 18, "reported", "OperatingIncome", "2023-10-15", "2023-10-15",
+        "operating_income", "Q", "2023-10-01", "2023-12-31", 16, "derived", "OperatingIncome", "2024-02-20", "2024-02-20",
+        "operating_income", "Q", "2024-01-01", "2024-03-31", 12, "reported", "OperatingIncome", "2024-04-15", "2024-04-15",
+        "depreciation_amortization", "Q", "2023-01-01", "2023-03-31", 2, "reported", "DepreciationAndAmortization", "2023-04-15", "2023-04-15",
+        "depreciation_amortization", "Q", "2023-04-01", "2023-06-30", 2, "reported", "DepreciationAndAmortization", "2023-08-15", "2023-08-15",
+        "depreciation_amortization", "Q", "2023-07-01", "2023-09-30", 1, "reported", "DepreciationAndAmortization", "2023-10-15", "2023-10-15",
+        "depreciation_amortization", "Q", "2023-10-01", "2023-12-31", 1, "derived", "DepreciationAndAmortization", "2024-02-20", "2024-02-20",
+        "depreciation_amortization", "Q", "2024-01-01", "2024-03-31", 2, "reported", "DepreciationAndAmortization", "2024-04-15", "2024-04-15",
+        "operating_cash_flow", "Q", "2023-01-01", "2023-03-31", 10, "reported", "OperatingCashFlow", "2023-04-15", "2023-04-15",
+        "operating_cash_flow", "Q", "2023-04-01", "2023-06-30", 12, "reported", "OperatingCashFlow", "2023-08-15", "2023-08-15",
+        "operating_cash_flow", "Q", "2023-07-01", "2023-09-30", 18, "reported", "OperatingCashFlow", "2023-10-15", "2023-10-15",
+        "operating_cash_flow", "Q", "2023-10-01", "2023-12-31", 16, "derived", "OperatingCashFlow", "2024-02-20", "2024-02-20",
+        "operating_cash_flow", "Q", "2024-01-01", "2024-03-31", 8, "reported", "OperatingCashFlow", "2024-04-15", "2024-04-15",
+        "capex", "Q", "2023-01-01", "2023-03-31", 5, "reported", "CapitalExpenditure", "2023-04-15", "2023-04-15",
+        "capex", "Q", "2023-04-01", "2023-06-30", 6, "reported", "CapitalExpenditure", "2023-08-15", "2023-08-15",
+        "capex", "Q", "2023-07-01", "2023-09-30", 9, "reported", "CapitalExpenditure", "2023-10-15", "2023-10-15",
+        "capex", "Q", "2023-10-01", "2023-12-31", 8, "derived", "CapitalExpenditure", "2024-02-20", "2024-02-20",
+        "capex", "Q", "2024-01-01", "2024-03-31", 4, "reported", "CapitalExpenditure", "2024-04-15", "2024-04-15",
+        "dividends_paid", "Q", "2023-01-01", "2023-03-31", 3, "reported", "Dividends", "2023-04-15", "2023-04-15",
+        "dividends_paid", "Q", "2023-04-01", "2023-06-30", 3, "reported", "Dividends", "2023-08-15", "2023-08-15",
+        "dividends_paid", "Q", "2023-07-01", "2023-09-30", 3, "reported", "Dividends", "2023-10-15", "2023-10-15",
+        "dividends_paid", "Q", "2023-10-01", "2023-12-31", 3, "derived", "Dividends", "2024-02-20", "2024-02-20",
+        "dividends_paid", "Q", "2024-01-01", "2024-03-31", 3, "reported", "Dividends", "2024-04-15", "2024-04-15"
+        ) |>
+        dplyr::mutate(start = as.Date(start), end = as.Date(end),
+                  filed = as.Date(filed), first_filed = as.Date(first_filed)) |>
+        dplyr::select(metric, period, start, end, val, source, tag, filed, first_filed)
+    )
+}

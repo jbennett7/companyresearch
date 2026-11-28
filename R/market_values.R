@@ -1,10 +1,13 @@
-#' Reduce one instant metric to the rows an as-of join can use.
+#' Reduce one metric to the rows an as-of join can use.
 #'
 #' @noRd
 #' @param history a history in the standard layout
 #' @param name a single metric name
-latest_known <- function(history, name) {
-    dplyr::filter(history, metric == name, period == "instant") |>
+#' @param period the period type to keep: "instant" (default) or "TTM"
+#' @return A tibble with `end`, `val` and `known` (the first filing date), one
+#'     row per filing date.
+latest_known <- function(history, name, period = "instant") {
+    dplyr::filter(history, metric == name, period == !!period) |>
         dplyr::group_by(first_filed) |>
         dplyr::slice_max(end, n = 1) |>
         dplyr::ungroup() |>
@@ -13,12 +16,12 @@ latest_known <- function(history, name) {
 
 #' A monthly series of market cap and enterprise value.
 #'
-#' Using only the share count and net debt that had been filed by each month end.
+#' Uses only the share count and net debt filed by each month-end.
 #'
 #' It is a known limitation that Yahoo records some spin-offs as splits. From a
 #' spin-off until the next filing's share count, `shares` is inflated by the
 #' spin-off ratio, so market cap is overstated. For AT&T this is about 32% in
-#' April-May 2022. It corrects itself at the next filing.
+#' April 2022. It corrects itself at the next filing.
 #'
 #' @noRd
 #' @param history the history plus `add_derived_metrics()`

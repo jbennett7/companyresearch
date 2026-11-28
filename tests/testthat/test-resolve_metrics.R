@@ -1,3 +1,14 @@
+# The base case the tests run on is `rm <- resolve_metrics(make_facts())`.
+# The output minus accn and form:
+## A tibble: 5 × 9
+#  metric           tag                         start      end          val  form  filed      first_filed
+#  <chr>            <chr>                       <date>     <date>     <dbl>  <chr> <date>     <date>
+#1 interest_expense InterestExpense             2024-01-01 2024-03-31    90  10-Q  2024-05-01 2024-05-01
+#2 interest_expense InterestExpenseNonoperating 2025-01-01 2025-03-31   100  10-Q  2025-05-01 2025-05-01
+#3 revenue          Revenues                    2024-01-01 2024-12-31  1010  10-K  2026-02-15 2025-02-15
+#4 revenue          Revenues                    2025-01-01 2025-12-31  1200  10-K  2026-02-15 2026-02-15
+#5 total_assets     Assets                      NA         2024-12-31  5000  10-K  2026-02-15 2025-02-15
+
 test_that("resolve_metrics has the correct shape", {
     rm <- resolve_metrics(make_facts())
     expect_identical(
@@ -39,7 +50,7 @@ test_that("resolve_metrics priority beats recency", {
 test_that("resolve_metrics instant duplicates collapse", {
     rm <- resolve_metrics(make_facts())
     result <- dplyr::filter(rm, metric == "total_assets")
-    expect_identical(result, 
+    expect_identical(result,
         tibble::tibble(metric = "total_assets", tag = "Assets", start = as.Date(NA_character_),
                        end = as.Date("2024-12-31"), val = 5000, accn = "D", form = "10-K",
                        filed = as.Date("2026-02-15"), first_filed = as.Date("2025-02-15")))

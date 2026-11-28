@@ -1,5 +1,6 @@
 #' @keywords internal
 #' @importFrom utils globalVariables
+#' @importFrom rlang .data
 "_PACKAGE"
 
 utils::globalVariables(c("metric", "start", "end", "filed", "priority",
@@ -12,4 +13,5 @@ utils::globalVariables(c("metric", "start", "end", "filed", "priority",
                          "price_date", "split_factor", "shares", "shares_end",
                          "shares_known", "net_debt", "net_debt_end",
                          "net_debt_known", "month", "close", "date",
-                         "market_cap", "enterprise_value", "closest"))
+                         "market_cap", "enterprise_value", "closest",
+                         "multiple"))
