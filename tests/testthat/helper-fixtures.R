@@ -184,3 +184,29 @@ make_company_history <- function() {
         dplyr::select(metric, period, start, end, val, source, tag, filed, first_filed)
     )
 }
+
+# company_valuation() output; current date 2024-06-28; pe tests stats and
+# window, ps tests the <= percentile, fcf_yield tests no current value and the
+# window edge.
+make_valuation <- function() {
+    tibble::tribble(
+        ~date, ~multiple, ~val, ~end,
+        "2013-06-28", "pe",        100,     "2013-03-31",   # outside 10y, inside 20y
+        "2024-02-29", "pe",        10,      "2023-12-31",
+        "2024-03-28", "pe",        12,      "2023-12-31",
+        "2024-04-30", "pe",        14,      "2024-03-31",
+        "2024-05-31", "pe",        16,      "2024-03-31",
+        "2024-06-28", "pe",        28,      "2024-03-31",   # current
+        "2024-02-29", "ps",        3,       "2023-12-31",
+        "2024-03-28", "ps",        1,       "2023-12-31",
+        "2024-04-30", "ps",        4,       "2024-03-31",
+        "2024-05-31", "ps",        5,       "2024-03-31",
+        "2024-06-28", "ps",        2,       "2024-03-31",   # current, mid-range
+        "2014-06-28", "fcf_yield", 0.02,    "2014-03-31",   # exactly on the 10y edge
+        "2024-02-29", "fcf_yield", 0.0127,  "2023-12-31",
+        "2024-03-28", "fcf_yield", 0.0117,  "2023-12-31",
+        "2024-04-30", "fcf_yield", 0.00989, "2024-03-31",
+        "2024-05-31", "fcf_yield", 0.00909, "2024-03-31"    # none at current date
+    ) |>
+        dplyr::mutate(date = as.Date(date), end = as.Date(end))
+}

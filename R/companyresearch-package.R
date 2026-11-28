@@ -14,4 +14,4 @@ utils::globalVariables(c("metric", "start", "end", "filed", "priority",
                          "shares_known", "net_debt", "net_debt_end",
                          "net_debt_known", "month", "close", "date",
                          "market_cap", "enterprise_value", "closest",
-                         "multiple"))
+                         "multiple", "current"))
