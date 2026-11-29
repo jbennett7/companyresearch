@@ -34,3 +34,31 @@ test_that("render_tearsheet output is self-contained", {
     expect_identical(list.files(dir), c("ABC.html"))
     expect_no_match(html, "tearsheet_files/", fixed = TRUE)
 })
+
+test_that("render_tearsheet summary output", {
+    skip_if(is.null(quarto::quarto_path()))
+    local_mock_research()
+    r <- company_research("abc", useragent = "ua")
+    dir <- withr::local_tempdir()
+    out <- render_tearsheet(r, output_dir = dir)
+    html <- paste(readLines(out, warn = FALSE), collapse = "\n")
+    expect_match(html, "Valuation", fixed = TRUE)
+    expect_match(html, ">P/E</td>", fixed = TRUE)
+    expect_match(html, "EV/EBITDA</td>", fixed = TRUE)
+    expect_match(html, "Dividend yield</td>", fixed = TRUE)
+    expect_match(html, "n/m", fixed = TRUE)
+    expect_no_match(html, ">NAx</td>", fixed = TRUE)
+    expect_match(html, "data:image/png;base64", fixed = TRUE)
+})
+
+test_that("render_tearsheet shows a message when there is no valuation", {
+    skip_if(is.null(quarto::quarto_path()))
+    local_mock_research(history = dplyr::filter(make_company_history(),
+                                                metric != "shares_outstanding"))
+    r <- company_research("abc", useragent = "ua")
+    dir <- withr::local_tempdir()
+    out <- render_tearsheet(r, output_dir = dir)
+    html <- paste(readLines(out, warn = FALSE), collapse = "\n")
+    expect_match(html, "No valuation", fixed = TRUE)
+    expect_no_match(html, "data:image/png", fixed = TRUE)
+})

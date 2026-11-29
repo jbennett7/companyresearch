@@ -22,6 +22,7 @@
 #'     \item{ticker}{The ticker, in upper case.}
 #'     \item{cik}{The 10-digit, zero-padded CIK.}
 #'     \item{name}{Company name from the SEC ticker list.}
+#'     \item{years}{The lookback window, in years, used for `summary`.}
 #'     \item{history}{Fundamentals history from [company_history()].}
 #'     \item{coverage}{Per-metric coverage from [history_coverage()].}
 #'     \item{prices}{Daily prices from [get_prices()].}
@@ -64,6 +65,7 @@ company_research <- function(ticker,
          ticker    = ticker,
          cik       = cik,
          name      = company,
+         years     = years,
          history   = h,
          coverage  = hc,
          prices    = p,

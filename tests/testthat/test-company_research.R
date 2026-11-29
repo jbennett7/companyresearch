@@ -1,7 +1,7 @@
 test_that("company_research has the correct shape", {
     local_mock_research()
     r <- company_research("t", useragent = "ua")
-    expect_named(r, c("ticker", "cik", "name", "history", "coverage",
+    expect_named(r, c("ticker", "cik", "name", "years", "history", "coverage",
                       "prices", "ratios", "valuation", "summary"))
     expect_identical(r$ticker, "T")
     expect_identical(r$cik, "0000000123")

@@ -16,6 +16,17 @@ execute:
 r      <- readRDS(params$data)
 latest <- r$prices[which.max(r$prices$date), ]
 as_of  <- max(r$history$first_filed)
+is_yield <- function(m) m %in% c("fcf_yield", "dividend_yield")
+fmt <- function(x, m) {
+    out <- ifelse(is_yield(m),
+                  scales::percent(x, accuracy = 0.1),
+                  paste0(scales::number(x, accuracy = 0.1, big.mark = ","), "x"))
+    ifelse(is.na(x), "n/m", out)
+}
+
+labels <- c(pe = "P/E", ps = "P/S", ev_ebitda = "EV/EBITDA",
+            fcf_yield = "FCF yield", dividend_yield = "Dividend yield")
+
 ```
 
 ## `r r$name` (`r r$ticker`)
@@ -26,3 +37,63 @@ CIK `r r$cik`
 |---|---|
 | Latest close | `r scales::dollar(latest$close)` on `r format(latest$date, "%B %d, %Y")` |
 | Fundamentals as of | `r format(as_of, "%B %d, %Y")` |
+
+## Valuation
+
+```{r summary_table}
+if (!is.null(r$summary)) {
+    tbl <- r$summary |>
+        dplyr::arrange(match(multiple, names(labels))) |>
+        dplyr::transmute(
+            Multiple   = labels[multiple],
+            Current    = fmt(current, multiple),
+            Median     = fmt(median, multiple),
+            Middle     = paste(fmt(p25, multiple), "to", fmt(p75, multiple)),
+            Range      = paste(fmt(min, multiple), "to", fmt(max, multiple)),
+            Percentile = ifelse(is.na(percentile), "n/m",
+                                scales::percent(percentile, accuracy = 1)),
+            Months     = n)
+    
+    knitr::kable(tbl,
+                 col.names = c("Multiple", "Current", "Median", "Middle half",
+                               "Range", "Percentile", "Months"),
+                 align     = c("l", "r", "r", "r", "r", "r", "r"),
+                 caption   = paste0("Current multiples against the last ", r$years, " years"))
+}
+```
+
+`r if(is.null(r$summary)) "No valuation: no share count in the filings." else
+    "Percentile = share of months in the window at or below the current value. High is expensive for P/E, P/S and EV/EBITDA, and cheap for the yields."`
+
+```{r valuation-chart}
+#| fig-width: 9
+#| fig-height: 5
+#| fig-alt: "Monthly valuation multiples against their historical median and middle half"
+if (!is.null(r$summary)) {
+    cutoff <- seq(r$summary$date[1], by = paste0("-", r$years, " years"), length.out = 2)[2]
+    scale_for <- function(m) ifelse(is_yield(m), 100, 1)
+    panel     <- function(m) factor(paste0(labels[m], ifelse(is_yield(m), " (%)", "")),
+                                    levels = paste0(labels, ifelse(is_yield(names(labels)), " (%)", "")))
+    
+    series <- r$valuation |>
+        dplyr::filter(date > cutoff) |>
+        dplyr::mutate(panel = panel(multiple), val = val * scale_for(multiple))
+    
+    ref <- r$summary |>
+        dplyr::mutate(panel = panel(multiple),
+                      dplyr::across(c(current, median, p25, p75), ~ .x * scale_for(multiple)))
+    
+    ggplot2::ggplot(series, ggplot2::aes(date, val)) +
+        ggplot2::geom_rect(data = ref, inherit.aes = FALSE,
+                           ggplot2::aes(xmin = -Inf, xmax = Inf, ymin = p25, ymax = p75),
+                           fill = "grey85") +
+        ggplot2::geom_hline(data = ref, ggplot2::aes(yintercept = median),
+                            linetype = "dashed", color = "grey40") +
+        ggplot2::geom_line() +
+        ggplot2::geom_point(data = dplyr::filter(ref, !is.na(current)),
+                            ggplot2::aes(x = date, y = current), color = "firebrick") +
+        ggplot2::facet_wrap(~ panel, scales = "free_y", ncol = 3) +
+        ggplot2::labs(x = NULL, y = NULL) +
+        ggplot2::theme_minimal()
+}
+```

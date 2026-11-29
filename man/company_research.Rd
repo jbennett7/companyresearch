@@ -39,6 +39,7 @@ A named list:
 \item{ticker}{The ticker, in upper case.}
 \item{cik}{The 10-digit, zero-padded CIK.}
 \item{name}{Company name from the SEC ticker list.}
+\item{years}{The lookback window, in years, used for \code{summary}.}
 \item{history}{Fundamentals history from \code{\link[=company_history]{company_history()}}.}
 \item{coverage}{Per-metric coverage from \code{\link[=history_coverage]{history_coverage()}}.}
 \item{prices}{Daily prices from \code{\link[=get_prices]{get_prices()}}.}
