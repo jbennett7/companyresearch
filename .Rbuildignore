@@ -3,3 +3,4 @@
 ^\.cache$
 ^xbrl\.Cache$
 ^\.scratch$
+[.]html$

@@ -15,7 +15,9 @@
 #' @param years Length of the valuation lookback window in whole years; passed
 #'     to [valuation_summary()].
 #' @param from First date of prices to download, as `"YYYY-MM-DD"`; passed to
-#'     [get_prices()].
+#'     [get_prices()]. Only affects prices, and therefore the valuation; the
+#'     SEC fundamentals history always covers everything filed. Set it at least
+#'     `years` back for a full valuation window.
 #'
 #' @return A named list:
 #'   \describe{
@@ -27,6 +29,8 @@
 #'     \item{coverage}{Per-metric coverage from [history_coverage()].}
 #'     \item{prices}{Daily prices from [get_prices()].}
 #'     \item{ratios}{Financial health ratios from [company_ratios()].}
+#'     \item{fundamentals}{Trailing-twelve-month revenue, operating income, net
+#'         income and free cash flow: `metric`, `end`, `val`, `first_filed`}
 #'     \item{valuation}{Monthly multiples from [company_valuation()].}
 #'     \item{summary}{Current multiples against their history from
 #'         [valuation_summary()], or `NULL` if there is no valuation (for example,
@@ -49,27 +53,33 @@ company_research <- function(ticker,
                              from      = "2000-01-01") {
     if (is.na(useragent) || !nzchar(useragent))
         stop("SEC requires a useragent being set. ",
-             "Please set the environment variable SEC_USERAGENT.")
+             "Please set the environment variable SEC_USERAGENT.", call. = FALSE)
     ticker <- toupper(ticker)
     cik <- secfilings::get_cik(ticker, useragent, cache)
-    if (is.na(cik)) stop("Ticker ", ticker, " not found in the SEC ticker list.")
+    if (is.na(cik)) stop("Ticker ", ticker, " not found in the SEC ticker list.", call. = FALSE)
     company <- secfilings::get_company(cik, useragent, cache)
     h <- company_history(cik, useragent = useragent, cache = cache,
                          refresh = refresh, map = map)
+    fu <- add_ttm(add_derived_metrics(h), map) |>
+        dplyr::filter(period == "TTM",
+                      metric %in% c("revenue", "operating_income", "net_income", "fcf")) |>
+        dplyr::select(metric, end, val, first_filed) |>
+        dplyr::arrange(metric, end)
     p <- get_prices(ticker, from)
     cr <- company_ratios(h, map)
     cv <- company_valuation(h, p, map)
     hc <- history_coverage(h, map)
     vs <- if (nrow(cv) > 0) valuation_summary(cv, years) else NULL
     list(
-         ticker    = ticker,
-         cik       = cik,
-         name      = company,
-         years     = years,
-         history   = h,
-         coverage  = hc,
-         prices    = p,
-         ratios    = cr,
-         valuation = cv,
-         summary   = vs)
+         ticker       = ticker,
+         cik          = cik,
+         name         = company,
+         years        = years,
+         history      = h,
+         coverage     = hc,
+         prices       = p,
+         ratios       = cr,
+         fundamentals = fu,
+         valuation    = cv,
+         summary      = vs)
 }

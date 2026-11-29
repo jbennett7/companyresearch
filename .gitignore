@@ -4,3 +4,6 @@ xbrl.Cache
 .RData
 .Rproj.user
 .scratch/
+*.html
+*_files/
+.quarto/

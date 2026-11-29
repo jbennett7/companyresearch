@@ -2,10 +2,13 @@ test_that("company_research has the correct shape", {
     local_mock_research()
     r <- company_research("t", useragent = "ua")
     expect_named(r, c("ticker", "cik", "name", "years", "history", "coverage",
-                      "prices", "ratios", "valuation", "summary"))
+                      "prices", "ratios", "fundamentals", "valuation", "summary"))
     expect_identical(r$ticker, "T")
     expect_identical(r$cik, "0000000123")
     expect_identical(r$name, "ABC CORP")
+    expect_identical(nrow(r$fundamentals), 8L)
+    expect_setequal(unique(r$fundamentals$metric),
+                    c("fcf", "net_income", "operating_income", "revenue"))
 })
 
 test_that("company_research forwards its arguments", {
@@ -58,10 +61,25 @@ test_that("company_research if no shares_outstanding rows then no valuation rows
     
 })
 
+test_that("company_research fundamentals", {
+    local_mock_research()
+    r <- company_research("t", useragent = "ua", cache = "x", refresh = TRUE,
+                          from = "2020-01-01")
+    rf <- r$fundamentals
+    expect_equal(rf$val[rf$metric == "revenue" & rf$end == as.Date("2023-12-31")], 152)
+    expect_equal(rf$val[rf$metric == "revenue" & rf$end == as.Date("2024-03-31")], 156)
+    expect_equal(rf$val[rf$metric == "operating_income" & rf$end == as.Date("2023-12-31")], 56)
+    expect_equal(rf$val[rf$metric == "operating_income" & rf$end == as.Date("2024-03-31")], 58)
+    expect_equal(rf$val[rf$metric == "net_income" & rf$end == as.Date("2023-12-31")], 124)
+    expect_equal(rf$val[rf$metric == "net_income" & rf$end == as.Date("2024-03-31")], -52)
+    expect_equal(rf$val[rf$metric == "fcf" & rf$end == as.Date("2023-12-31")], 28)
+    expect_equal(rf$val[rf$metric == "fcf" & rf$end == as.Date("2024-03-31")], 27)
+})
+
 test_that("company_research live AT&T Test", {
     skip_on_cran()
     skip_if_offline("query1.finance.yahoo.com")
-    skip_if_offline("www.sec.gov");
+    skip_if_offline("www.sec.gov")
     ua <- Sys.getenv("SEC_USERAGENT")
     skip_if(ua == "", "SEC_USERAGENT not set")
     suppressMessages({

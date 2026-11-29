@@ -44,6 +44,9 @@ To cover a company the default misses, pass a modified copy to the \code{map}
 argument of \code{\link[=company_history]{company_history()}}. Each metric must keep a single
 \code{period_type}, \code{unit} and \code{additive} value, and a tag may appear under only
 one metric.
+
+The capex fallback \code{PaymentsToAcquireProductiveAssets} can be broader than
+PP&E for some filers.
 }
 \examples{
 m <- metric_map()

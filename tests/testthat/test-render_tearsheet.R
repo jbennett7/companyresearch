@@ -1,5 +1,6 @@
 test_that("render_tearsheet errors if input is not from company_research", {
-    expect_error(render_tearsheet(list(a = 1)), "company_research")
+    expect_error(render_tearsheet(list(a = 1), output_dir = withr::local_tempdir()),
+                 "company_research")
 })
 
 test_that("render_tearsheet write <TICKER>.html with the company header", {
@@ -60,5 +61,5 @@ test_that("render_tearsheet shows a message when there is no valuation", {
     out <- render_tearsheet(r, output_dir = dir)
     html <- paste(readLines(out, warn = FALSE), collapse = "\n")
     expect_match(html, "No valuation", fixed = TRUE)
-    expect_no_match(html, "data:image/png", fixed = TRUE)
+    expect_identical(lengths(gregexpr("data:image/png;base64", html, fixed = TRUE)), 2L - 1L)
 })

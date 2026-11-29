@@ -31,7 +31,9 @@ add tags or change priorities for a particular company.}
 to \code{\link[=valuation_summary]{valuation_summary()}}.}
 
 \item{from}{First date of prices to download, as \code{"YYYY-MM-DD"}; passed to
-\code{\link[=get_prices]{get_prices()}}.}
+\code{\link[=get_prices]{get_prices()}}. Only affects prices, and therefore the valuation; the
+SEC fundamentals history always covers everything filed. Set it at least
+\code{years} back for a full valuation window.}
 }
 \value{
 A named list:
@@ -44,6 +46,8 @@ A named list:
 \item{coverage}{Per-metric coverage from \code{\link[=history_coverage]{history_coverage()}}.}
 \item{prices}{Daily prices from \code{\link[=get_prices]{get_prices()}}.}
 \item{ratios}{Financial health ratios from \code{\link[=company_ratios]{company_ratios()}}.}
+\item{fundamentals}{Trailing-twelve-month revenue, operating income, net
+income and free cash flow: \code{metric}, \code{end}, \code{val}, \code{first_filed}}
 \item{valuation}{Monthly multiples from \code{\link[=company_valuation]{company_valuation()}}.}
 \item{summary}{Current multiples against their history from
 \code{\link[=valuation_summary]{valuation_summary()}}, or \code{NULL} if there is no valuation (for example,

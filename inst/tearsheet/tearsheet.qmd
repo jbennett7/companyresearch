@@ -23,10 +23,11 @@ fmt <- function(x, m) {
                   paste0(scales::number(x, accuracy = 0.1, big.mark = ","), "x"))
     ifelse(is.na(x), "n/m", out)
 }
-
 labels <- c(pe = "P/E", ps = "P/S", ev_ebitda = "EV/EBITDA",
             fcf_yield = "FCF yield", dividend_yield = "Dividend yield")
-
+fund_labels <- c(revenue = "Revenue", operating_income = "Operating income",
+                 net_income = "Net income", fcf = "Free cash flow")
+cutoff_from <- function(d) seq(d, by = paste0("-", r$years, " years"), length.out = 2)[2]
 ```
 
 ## `r r$name` (`r r$ticker`)
@@ -40,7 +41,7 @@ CIK `r r$cik`
 
 ## Valuation
 
-```{r summary_table}
+```{r summary-table}
 if (!is.null(r$summary)) {
     tbl <- r$summary |>
         dplyr::arrange(match(multiple, names(labels))) |>
@@ -70,7 +71,7 @@ if (!is.null(r$summary)) {
 #| fig-height: 5
 #| fig-alt: "Monthly valuation multiples against their historical median and middle half"
 if (!is.null(r$summary)) {
-    cutoff <- seq(r$summary$date[1], by = paste0("-", r$years, " years"), length.out = 2)[2]
+    cutoff <- cutoff_from(r$summary$date[1])
     scale_for <- function(m) ifelse(is_yield(m), 100, 1)
     panel     <- function(m) factor(paste0(labels[m], ifelse(is_yield(m), " (%)", "")),
                                     levels = paste0(labels, ifelse(is_yield(names(labels)), " (%)", "")))
@@ -97,3 +98,29 @@ if (!is.null(r$summary)) {
         ggplot2::theme_minimal()
 }
 ```
+
+## Fundamentals
+
+```{r fundamentals-chart}
+#| fig-width: 9
+#| fig-height: 5
+#| fig-alt: "Trailing-twelve-month revenue, operating income, net income and free cash flow"
+f <- r$fundamentals
+if (nrow(f) > 0) {
+    f <- f |>
+        dplyr::filter(end > cutoff_from(max(end))) |>
+        dplyr::mutate(label = factor(fund_labels[metric], levels = fund_labels))
+
+    ggplot2::ggplot(f, ggplot2::aes(end, val)) +
+        ggplot2::geom_hline(yintercept = 0, color = "grey60") +
+        ggplot2::geom_line() +
+        ggplot2::facet_wrap(~ label, scales = "free_y", ncol = 2) +
+        ggplot2::scale_y_continuous(
+            labels = scales::label_dollar(scale = 1e-9, suffix = "B")) +
+        ggplot2::labs(x = NULL, y = NULL,
+                      subtitle = "Trailing twelve months, USD") +
+        ggplot2::theme_minimal()
+}
+```
+
+`r if (nrow(r$fundamentals) == 0) "No TTM fundamentals."`

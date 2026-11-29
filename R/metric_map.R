@@ -21,6 +21,9 @@
 #' `period_type`, `unit` and `additive` value, and a tag may appear under only
 #' one metric.
 #'
+#' The capex fallback `PaymentsToAcquireProductiveAssets` can be broader than
+#' PP&E for some filers.
+#'
 #' @return A tibble with one row per metric and candidate tag:
 #'   \describe{
 #'     \item{metric}{Metric name, e.g. `"revenue"`.}
