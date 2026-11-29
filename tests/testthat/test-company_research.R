@@ -1,0 +1,73 @@
+test_that("company_research has the correct shape", {
+    local_mock_research()
+    r <- company_research("t", useragent = "ua")
+    expect_named(r, c("ticker", "cik", "name", "history", "coverage",
+                      "prices", "ratios", "valuation", "summary"))
+    expect_identical(r$ticker, "T")
+    expect_identical(r$cik, "0000000123")
+    expect_identical(r$name, "ABC CORP")
+})
+
+test_that("company_research forwards its arguments", {
+    calls <- local_mock_research()
+    r <- company_research("t", useragent = "ua", cache = "x", refresh = TRUE,
+                          from = "2020-01-01")
+    expect_identical(calls$get_cik, list(ticker = "T", useragent = "ua", cache = "x"))
+    expect_identical(calls$company_history,
+                     list(cik = "0000000123", useragent = "ua", cache = "x",
+                          refresh = TRUE, map = metric_map()))
+    expect_identical(calls$get_prices, list(ticker = "T", from = "2020-01-01"))
+})
+
+test_that("company_research list results match direct calls", {
+    local_mock_research()
+    r <- company_research("t", useragent = "ua", cache = "x", refresh = TRUE,
+                          from = "2020-01-01")
+    expect_identical(r$ratios, company_ratios(make_company_history()))
+    expect_identical(r$valuation, company_valuation(make_company_history(),
+                                                    make_market_prices()))
+    expect_identical(r$summary,
+        valuation_summary(company_valuation(make_company_history(), make_market_prices())))
+    expect_identical(r$coverage, history_coverage(make_company_history()))
+})
+
+test_that("company_research years error passes through to valuation_summary", {
+    local_mock_research()
+    expect_error(company_research("t", useragent = "ua", years = 2.5), "years")
+})
+
+test_that("company_research errors on unknown ticker", {
+    calls <- local_mock_research(cik = NA_character_)
+    expect_error(company_research("zzz", useragent = "ua"), "ZZZ")
+    expect_null(calls$company_history)
+})
+
+test_that("company_research errors with no user agent", {
+    calls <- local_mock_research()
+    expect_error(company_research("t", useragent = ""), "SEC_USERAGENT")
+    expect_null(calls$get_cik)
+})
+
+test_that("company_research if no shares_outstanding rows then no valuation rows", {
+    local_mock_research(history = dplyr::filter(make_company_history(),
+                                                metric != "shares_outstanding"))
+    r <- company_research("t", useragent = "ua", cache = "x", refresh = TRUE,
+                          from = "2020-01-01")
+    expect_identical(nrow(r$valuation), 0L)
+    expect_null(r$summary)
+    
+})
+
+test_that("company_research live AT&T Test", {
+    skip_on_cran()
+    skip_if_offline("query1.finance.yahoo.com")
+    skip_if_offline("www.sec.gov");
+    ua <- Sys.getenv("SEC_USERAGENT")
+    skip_if(ua == "", "SEC_USERAGENT not set")
+    suppressMessages({
+        r <- company_research("t", cache = withr::local_tempdir(), from = "2024-01-01")
+    })
+    expect_identical(r$cik, "0000732717")
+    expect_false(is.null(r$summary))
+    expect_true(nrow(r$history) > 0)
+})

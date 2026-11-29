@@ -2,6 +2,7 @@
 
 export(company_history)
 export(company_ratios)
+export(company_research)
 export(company_valuation)
 export(get_prices)
 export(history_coverage)

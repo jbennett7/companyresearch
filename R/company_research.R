@@ -1,0 +1,73 @@
+#' Research one company from its ticker
+#'
+#' Looks up the company's CIK from its ticker, downloads its SEC companyfacts
+#' and Yahoo prices, and builds everything the tearsheet needs: the
+#' fundamentals history, its coverage, financial health ratios, monthly
+#' valuation multiples, and a summary of the current multiples against their
+#' own history.
+#'
+#' The same ticker is used for the SEC lookup and for Yahoo. The two sources
+#' sometimes write share-class tickers differently (e.g., `"BRK-B"` versus
+#' `"BRK.B"`), so such companies may not be found by one of them.
+#'
+#' @param ticker Stock symbol, e.g. `"T"`; case does not matter.
+#' @inheritParams company_history
+#' @param years Length of the valuation lookback window in whole years; passed
+#'     to [valuation_summary()].
+#' @param from First date of prices to download, as `"YYYY-MM-DD"`; passed to
+#'     [get_prices()].
+#'
+#' @return A named list:
+#'   \describe{
+#'     \item{ticker}{The ticker, in upper case.}
+#'     \item{cik}{The 10-digit, zero-padded CIK.}
+#'     \item{name}{Company name from the SEC ticker list.}
+#'     \item{history}{Fundamentals history from [company_history()].}
+#'     \item{coverage}{Per-metric coverage from [history_coverage()].}
+#'     \item{prices}{Daily prices from [get_prices()].}
+#'     \item{ratios}{Financial health ratios from [company_ratios()].}
+#'     \item{valuation}{Monthly multiples from [company_valuation()].}
+#'     \item{summary}{Current multiples against their history from
+#'         [valuation_summary()], or `NULL` if there is no valuation (for example,
+#'         no share count in the filings).}
+#'  }
+#'
+#' @examples
+#' \dontrun{
+#' r <- company_research("T")
+#' r$summary
+#' dplyr::filter(r$ratios, ratio == "roe", period == "FY")
+#' }
+#' @export
+company_research <- function(ticker,
+                             useragent = Sys.getenv("SEC_USERAGENT"),
+                             cache     = "./.cache",
+                             refresh   = FALSE,
+                             map       = metric_map(),
+                             years     = 10,
+                             from      = "2000-01-01") {
+    if (is.na(useragent) || !nzchar(useragent))
+        stop("SEC requires a useragent being set. ",
+             "Please set the environment variable SEC_USERAGENT.")
+    ticker <- toupper(ticker)
+    cik <- secfilings::get_cik(ticker, useragent, cache)
+    if (is.na(cik)) stop("Ticker ", ticker, " not found in the SEC ticker list.")
+    company <- secfilings::get_company(cik, useragent, cache)
+    h <- company_history(cik, useragent = useragent, cache = cache,
+                         refresh = refresh, map = map)
+    p <- get_prices(ticker, from)
+    cr <- company_ratios(h, map)
+    cv <- company_valuation(h, p, map)
+    hc <- history_coverage(h, map)
+    vs <- if (nrow(cv) > 0) valuation_summary(cv, years) else NULL
+    list(
+         ticker    = ticker,
+         cik       = cik,
+         name      = company,
+         history   = h,
+         coverage  = hc,
+         prices    = p,
+         ratios    = cr,
+         valuation = cv,
+         summary   = vs)
+}
