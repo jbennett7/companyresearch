@@ -22,6 +22,10 @@ Imports:
     rlang,
     stats
 Suggests:
+    ggplot2,
+    knitr,
+    quarto,
+    scales,
     testthat (>= 3.0.0),
     withr,
     xts

@@ -1,0 +1,28 @@
+---
+title: "Company tearsheet"
+params:
+  data: ""
+format:
+  html:
+    embed-resources: true
+    toc: false
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+r      <- readRDS(params$data)
+latest <- r$prices[which.max(r$prices$date), ]
+as_of  <- max(r$history$first_filed)
+```
+
+## `r r$name` (`r r$ticker`)
+
+CIK `r r$cik`
+
+| | |
+|---|---|
+| Latest close | `r scales::dollar(latest$close)` on `r format(latest$date, "%B %d, %Y")` |
+| Fundamentals as of | `r format(as_of, "%B %d, %Y")` |
