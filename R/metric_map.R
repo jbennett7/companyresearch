@@ -62,6 +62,7 @@ metric_map <- function() {
         "eps_diluted", "us-gaap", "EarningsPerShareDiluted", 1L, "duration", "USD/shares", FALSE,
         "diluted_shares", "us-gaap", "WeightedAverageNumberOfDilutedSharesOutstanding", 1L, "duration", "shares", FALSE,
         "operating_cash_flow", "us-gaap", "NetCashProvidedByUsedInOperatingActivities", 1L, "duration", "USD", TRUE,
+        "operating_cash_flow", "us-gaap", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations", 2L, "duration", "USD", TRUE,
         "capex", "us-gaap", "PaymentsToAcquirePropertyPlantAndEquipment", 1L, "duration", "USD", TRUE,
         "capex", "us-gaap", "PaymentsToAcquireProductiveAssets", 2L, "duration", "USD", TRUE,
         "dividends_paid", "us-gaap", "PaymentsOfDividendsCommonStock", 1L, "duration", "USD", TRUE,
