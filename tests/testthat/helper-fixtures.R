@@ -210,3 +210,43 @@ make_valuation <- function() {
     ) |>
         dplyr::mutate(date = as.Date(date), end = as.Date(end))
 }
+
+make_ratios <- function() {
+    tibble::tribble(
+        ~ratio, ~period, ~end, ~val,
+        # dropped by the window when years = 2
+        "net_margin", "TTM", "2021-12-31", 0.01,
+        # exactly at the years = 2 cutoff, so it must be excluded
+        "net_margin", "TTM", "2022-06-30", 0.02,
+        # inside the years = 2 window only if the cutoff ignores the Q row
+        "net_margin", "TTM", "2022-08-31", 0.025,
+        "net_margin", "TTM", "2022-12-31", 0.03,
+        # the expected year_ago
+        "net_margin", "TTM", "2023-06-30", 0.04,
+        "net_margin", "TTM", "2023-12-31", 0.05,
+        # current, and the latest TTM/instant end overall
+        "net_margin", "TTM", "2024-06-30", 0.06,
+        # later end, must be ignored
+        "net_margin", "Q",   "2024-09-30", 0.99,
+        # must be ignored
+        "net_margin", "FY",  "2023-12-31", 0.50,
+        "debt_to_equity", "instant", "2023-06-30", 1.0,
+        "debt_to_equity", "instant", "2024-06-30", 1.2,
+        # stale ratio
+        "interest_coverage", "TTM", "2022-03-31", 4.0,
+        # stale ratio
+        "interest_coverage", "TTM", "2023-03-31", 5.0,
+        # only one row, so year_ago is NA
+        "roe", "TTM", "2024-06-30", 0.15,
+        # 52/53-week year
+        "roic", "TTM", "2023-07-01", 0.08,
+        # 52/53-week year
+        "roic", "TTM", "2024-06-29", 0.09
+    ) |>
+    dplyr::mutate(
+        end = as.Date(end),
+        start = dplyr::if_else(period == "instant", as.Date(NA), end - 364),
+        filed = end + 30,
+        first_filed = filed) |>
+    dplyr::relocate(start, .before = end)
+}
