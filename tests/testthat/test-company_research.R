@@ -2,7 +2,8 @@ test_that("company_research has the correct shape", {
     local_mock_research()
     r <- company_research("t", useragent = "ua")
     expect_named(r, c("ticker", "cik", "name", "years", "history", "coverage",
-                      "prices", "ratios", "fundamentals", "valuation", "summary"))
+                      "prices", "ratios", "health", "fundamentals",
+                      "valuation", "summary"))
     expect_identical(r$ticker, "T")
     expect_identical(r$cik, "0000000123")
     expect_identical(r$name, "ABC CORP")
@@ -32,6 +33,7 @@ test_that("company_research list results match direct calls", {
     expect_identical(r$summary,
         valuation_summary(company_valuation(make_company_history(), make_market_prices())))
     expect_identical(r$coverage, history_coverage(make_company_history()))
+    expect_identical(r$health, ratio_summary(company_ratios(make_company_history())))
 })
 
 test_that("company_research years error passes through to valuation_summary", {
@@ -76,6 +78,17 @@ test_that("company_research fundamentals", {
     expect_equal(rf$val[rf$metric == "fcf" & rf$end == as.Date("2024-03-31")], 27)
 })
 
+test_that("company_research the years argument reaches ratio_summary()", {
+    local_mock_research()
+    seen <- NULL
+    local_mocked_bindings(ratio_summary = function(ratios, years = 10) {
+        seen <<- years
+        dplyr::tibble()
+    })
+    r <- company_research("t", useragent = "ua", years = 3)
+    expect_identical(seen, 3)
+})
+
 test_that("company_research live AT&T Test", {
     skip_on_cran()
     skip_if_offline("query1.finance.yahoo.com")
@@ -83,9 +96,11 @@ test_that("company_research live AT&T Test", {
     ua <- Sys.getenv("SEC_USERAGENT")
     skip_if(ua == "", "SEC_USERAGENT not set")
     suppressMessages({
-        r <- company_research("t", cache = withr::local_tempdir(), from = "2024-01-01")
+        r <- company_research("t", cache = withr::local_tempdir(),
+                              from = "2024-01-01")
     })
     expect_identical(r$cik, "0000732717")
+    expect_identical(nrow(r$health), 10L)
     expect_false(is.null(r$summary))
     expect_true(nrow(r$history) > 0)
 })

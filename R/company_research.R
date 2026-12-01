@@ -3,8 +3,8 @@
 #' Looks up the company's CIK from its ticker, downloads its SEC companyfacts
 #' and Yahoo prices, and builds everything the tearsheet needs: the
 #' fundamentals history, its coverage, financial health ratios, monthly
-#' valuation multiples, and a summary of the current multiples against their
-#' own history.
+#' valuation multiples, and a summary of the current multiples and health
+#' ratios against their own history.
 #'
 #' The same ticker is used for the SEC lookup and for Yahoo. The two sources
 #' sometimes write share-class tickers differently (e.g., `"BRK-B"` versus
@@ -12,8 +12,8 @@
 #'
 #' @param ticker Stock symbol, e.g. `"T"`; case does not matter.
 #' @inheritParams company_history
-#' @param years Length of the valuation lookback window in whole years; passed
-#'     to [valuation_summary()].
+#' @param years Length of the lookback window in whole years; passed to
+#'     [valuation_summary()] and [ratio_summary()].
 #' @param from First date of prices to download, as `"YYYY-MM-DD"`; passed to
 #'     [get_prices()]. Only affects prices, and therefore the valuation; the
 #'     SEC fundamentals history always covers everything filed. Set it at least
@@ -24,11 +24,13 @@
 #'     \item{ticker}{The ticker, in upper case.}
 #'     \item{cik}{The 10-digit, zero-padded CIK.}
 #'     \item{name}{Company name from the SEC ticker list.}
-#'     \item{years}{The lookback window, in years, used for `summary`.}
+#'     \item{years}{The lookback window, in years, used for `summary` and `health`.}
 #'     \item{history}{Fundamentals history from [company_history()].}
 #'     \item{coverage}{Per-metric coverage from [history_coverage()].}
 #'     \item{prices}{Daily prices from [get_prices()].}
 #'     \item{ratios}{Financial health ratios from [company_ratios()].}
+#'     \item{health}{Each health ratio's latest value against a year earlier
+#'         and its median over the window, from [ratio_summary()].}
 #'     \item{fundamentals}{Trailing-twelve-month revenue, operating income, net
 #'         income and free cash flow: `metric`, `end`, `val`, `first_filed`}
 #'     \item{valuation}{Monthly multiples from [company_valuation()].}
@@ -67,6 +69,7 @@ company_research <- function(ticker,
         dplyr::arrange(metric, end)
     p <- get_prices(ticker, from)
     cr <- company_ratios(h, map)
+    health <- ratio_summary(cr, years)
     cv <- company_valuation(h, p, map)
     hc <- history_coverage(h, map)
     vs <- if (nrow(cv) > 0) valuation_summary(cv, years) else NULL
@@ -79,6 +82,7 @@ company_research <- function(ticker,
          coverage     = hc,
          prices       = p,
          ratios       = cr,
+         health       = health,
          fundamentals = fu,
          valuation    = cv,
          summary      = vs)

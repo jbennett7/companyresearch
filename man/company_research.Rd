@@ -27,8 +27,8 @@ Defaults to the \code{SEC_USERAGENT} environment variable.}
 \item{map}{Metric map; defaults to \code{\link[=metric_map]{metric_map()}}. Pass a modified copy to
 add tags or change priorities for a particular company.}
 
-\item{years}{Length of the valuation lookback window in whole years; passed
-to \code{\link[=valuation_summary]{valuation_summary()}}.}
+\item{years}{Length of the lookback window in whole years; passed to
+\code{\link[=valuation_summary]{valuation_summary()}} and \code{\link[=ratio_summary]{ratio_summary()}}.}
 
 \item{from}{First date of prices to download, as \code{"YYYY-MM-DD"}; passed to
 \code{\link[=get_prices]{get_prices()}}. Only affects prices, and therefore the valuation; the
@@ -41,11 +41,13 @@ A named list:
 \item{ticker}{The ticker, in upper case.}
 \item{cik}{The 10-digit, zero-padded CIK.}
 \item{name}{Company name from the SEC ticker list.}
-\item{years}{The lookback window, in years, used for \code{summary}.}
+\item{years}{The lookback window, in years, used for \code{summary} and \code{health}.}
 \item{history}{Fundamentals history from \code{\link[=company_history]{company_history()}}.}
 \item{coverage}{Per-metric coverage from \code{\link[=history_coverage]{history_coverage()}}.}
 \item{prices}{Daily prices from \code{\link[=get_prices]{get_prices()}}.}
 \item{ratios}{Financial health ratios from \code{\link[=company_ratios]{company_ratios()}}.}
+\item{health}{Each health ratio's latest value against a year earlier
+and its median over the window, from \code{\link[=ratio_summary]{ratio_summary()}}.}
 \item{fundamentals}{Trailing-twelve-month revenue, operating income, net
 income and free cash flow: \code{metric}, \code{end}, \code{val}, \code{first_filed}}
 \item{valuation}{Monthly multiples from \code{\link[=company_valuation]{company_valuation()}}.}
@@ -58,8 +60,8 @@ no share count in the filings).}
 Looks up the company's CIK from its ticker, downloads its SEC companyfacts
 and Yahoo prices, and builds everything the tearsheet needs: the
 fundamentals history, its coverage, financial health ratios, monthly
-valuation multiples, and a summary of the current multiples against their
-own history.
+valuation multiples, and a summary of the current multiples and health
+ratios against their own history.
 }
 \details{
 The same ticker is used for the SEC lookup and for Yahoo. The two sources
