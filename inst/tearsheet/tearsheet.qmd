@@ -28,6 +28,19 @@ labels <- c(pe = "P/E", ps = "P/S", ev_ebitda = "EV/EBITDA",
 fund_labels <- c(revenue = "Revenue", operating_income = "Operating income",
                  net_income = "Net income", fcf = "Free cash flow")
 cutoff_from <- function(d) seq(d, by = paste0("-", r$years, " years"), length.out = 2)[2]
+health_labels <- c(operating_margin = "Operating margin", net_margin = "Net margin",
+                   fcf_margin = "FCF margin", roe = "ROE", roic = "ROIC",
+                   debt_to_equity = "Debt/equity", net_debt_to_ebitda = "Net debt/EBITDA",
+                   interest_coverage = "Interest coverage",
+                   payout_ratio = "Payout ratio", dividend_fcf_coverage = "Dividend FCF coverage")
+is_pct <- function(m) m %in% c("operating_margin", "net_margin", "fcf_margin",
+                               "roe", "roic", "payout_ratio")
+fmt_num <- function(x, pct, na = "n/m") {
+    out <- ifelse(pct, scales::percent(x, accuracy = 0.1),
+                  paste0(scales::number(x, accuracy = 0.1, big.mark = ","), "x"))
+    ifelse(is.na(x), na, out)
+}
+fmt <- function(x, m) fmt_num(x, is_yield(m))
 ```
 
 ## `r r$name` (`r r$ticker`)
@@ -74,7 +87,7 @@ if (!is.null(r$summary)) {
     cutoff <- cutoff_from(r$summary$date[1])
     scale_for <- function(m) ifelse(is_yield(m), 100, 1)
     panel     <- function(m) factor(paste0(labels[m], ifelse(is_yield(m), " (%)", "")),
-                                    levels = paste0(labels, ifelse(is_yield(names(labels)), " (%)", "")))
+                            levels = paste0(labels, ifelse(is_yield(names(labels)), " (%)", "")))
     
     series <- r$valuation |>
         dplyr::filter(date > cutoff) |>
@@ -124,3 +137,60 @@ if (nrow(f) > 0) {
 ```
 
 `r if (nrow(r$fundamentals) == 0) "No TTM fundamentals."`
+
+## Financial health
+
+```{r health-table}
+if (nrow(r$health) > 0) {
+    tbl <- r$health |>
+        dplyr::arrange(match(ratio, names(health_labels))) |>
+        dplyr::transmute(
+            Ratio      = health_labels[ratio],
+            Latest     = fmt_num(current, is_pct(ratio), "-"),
+            As_of      = format(end, "%b %Y"),
+            Year_ago   = fmt_num(year_ago, is_pct(ratio), "-"),
+            Median     = fmt_num(median, is_pct(ratio), "-"),
+            Periods    = n)
+
+    knitr::kable(tbl,
+                 col.names = c("Ratio", "Latest", "As of", "Year ago",
+                               "Median", "Periods"),
+                 align     = c("l", "r", "r", "r", "r", "r"),
+                 caption   = paste0("Trailing twelve months; median over the last ",
+                                    r$years, " years"))
+}
+```
+
+`r if (nrow(r$health) == 0) "No health ratios." else "Debt/equity is at the period end. A negative payout ratio means a net loss."`
+
+```{r health-chart}
+#| fig-width: 9
+#| fig-height: 7
+#| fig-alt: "Trailing-twelve-month health ratios against their median over the window"
+if (nrow(r$health) > 0) {
+    x <- dplyr::filter(r$ratios, period %in% c("TTM", "instant"))
+    cutoff <- cutoff_from(max(x$end))
+    health_scale <- function(m) ifelse(is_pct(m), 100, 1)
+    health_panel <- function(m) factor(
+        paste0(health_labels[m], ifelse(is_pct(m), " (%)", "")),
+        levels = paste0(health_labels, ifelse(is_pct(names(health_labels)), " (%)", "")))
+
+    series <- x |>
+        dplyr::filter(end > cutoff) |>
+        dplyr::mutate(panel = health_panel(ratio), val = val * health_scale(ratio))
+
+    ref <- r$health |>
+        dplyr::mutate(panel = health_panel(ratio),
+                      dplyr::across(c(current, median), ~ .x * health_scale(ratio)))
+
+    ggplot2::ggplot(series, ggplot2::aes(end, val)) +
+        ggplot2::geom_hline(data = ref, ggplot2::aes(yintercept = median),
+                            linetype = "dashed", color = "grey40") +
+        ggplot2::geom_line() +
+        ggplot2::geom_point(data = ref, ggplot2::aes(x = end, y = current),
+                            color = "firebrick") +
+        ggplot2::facet_wrap(~ panel, scales = "free_y", ncol = 3, drop = TRUE) +
+        ggplot2::labs(x = NULL, y = NULL) +
+        ggplot2::theme_minimal()
+}
+```

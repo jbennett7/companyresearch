@@ -50,6 +50,12 @@ test_that("render_tearsheet summary output", {
     expect_match(html, "n/m", fixed = TRUE)
     expect_no_match(html, ">NAx</td>", fixed = TRUE)
     expect_match(html, "data:image/png;base64", fixed = TRUE)
+    expect_match(html, "Financial health", fixed = TRUE)
+    expect_match(html, ">Operating margin</td>", fixed = TRUE)
+    expect_match(html, ">Net debt/EBITDA</td>", fixed = TRUE)
+    expect_match(html, ">-</td>", fixed = TRUE)
+    expect_no_match(html, ">NA%</td>", fixed = TRUE)
+    expect_identical(lengths(gregexpr("data:image/png;base64", html, fixed = TRUE)), 3L)
 })
 
 test_that("render_tearsheet shows a message when there is no valuation", {
@@ -61,5 +67,13 @@ test_that("render_tearsheet shows a message when there is no valuation", {
     out <- render_tearsheet(r, output_dir = dir)
     html <- paste(readLines(out, warn = FALSE), collapse = "\n")
     expect_match(html, "No valuation", fixed = TRUE)
-    expect_identical(lengths(gregexpr("data:image/png;base64", html, fixed = TRUE)), 2L - 1L)
+    expect_match(html, "Financial health", fixed = TRUE)
+    expect_identical(lengths(gregexpr("data:image/png;base64", html, fixed = TRUE)), 2L)
+})
+
+test_that("render_tearsheet errors if research lacks health", {
+    local_mock_research()
+    r <- company_research("abc", useragent = "ua")
+    expect_error(render_tearsheet(r[names(r) != "health"], output_dir = withr::local_tempdir()),
+                 "company_research")
 })
