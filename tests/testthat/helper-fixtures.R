@@ -250,3 +250,15 @@ make_ratios <- function() {
         first_filed = filed) |>
     dplyr::relocate(start, .before = end)
 }
+
+make_coverage <- function() {
+    tibble::tribble(
+        ~metric, ~n_q, ~n_fy, ~n_instant, ~n_derived, ~first_end, ~last_end, ~missing_q, ~tags,
+        "revenue", 8L, 0L, 0L, 0L, "2022-09-30", "2024-06-30", 0L, "Revenues",
+        "capex", 8L, 0L, 0L, 0L, "2022-09-30", "2024-06-30", 0L, "A, B",
+        "interest_expense", 4L, 0L, 0L, 0L, "2022-03-31", "2023-06-30", 2L, "C",
+        "dividends_paid", 0L, 2L, 0L, 0L, "2023-05-16", "2024-05-16", 0L, "D",
+        "inventory", 0L, 0L, 0L, 0L, NA_character_, NA_character_, 0L, NA_character_
+    ) |>
+    dplyr::mutate(first_end = as.Date(first_end), last_end = as.Date(last_end))
+}

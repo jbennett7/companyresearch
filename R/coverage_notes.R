@@ -1,0 +1,48 @@
+#' Flag weak spots in a company's history
+#'
+#' Turns the output of [history_coverage()] into short notes for the tearsheet:
+#' metrics with no data, metrics that stopped being reported, gaps between
+#' quarters, and metrics reported under more than one tag.
+#'
+#' A metric can have several notes; a metric with no issues has none. A metric
+#' with no data gets only the `no_data` note.
+#'
+#' @param coverage output of [history_coverage()].
+#' @return A tibble with one row per issue, in map order and then in the order
+#'   of the issues below (no rows if there are no issues):
+#'   \describe
+#'     \item{metric}{The metric, as in `coverage`.}
+#'     \item(issue}{`"no_data"`: no rows under any mapped tag.
+#'         `"stale"`: `last_end` is more than 45 days before the latest
+#'         `last_end` of any metric (the tolerance allows for 52/53-week
+#'         quarters; a metric reported only annually is usually stale).
+#'         `"gaps"`: one or more quarters missing between `first_end` and
+#'         `last_end`. `"tag_switch"`: values came from more than one tag.}
+#'     \item{note}{A short sentence describing the issue, for the tearsheet.}
+#' @examples
+#' \dontrun{
+#' h <- company_histoory("732717")
+#' coverage_notes(history_coverage(h))
+#' }
+#' @export
+coverage_notes <- function(coverage) {
+    has_data <- coverage$n_q + coverage$n_fy + coverage$n_instant > 0
+    latest <- if (any(has_data))
+        max(coverage$last_end[has_data], na.rm = TRUE) else as.Date(NA)
+    no_data <- dplyr::filter(coverage, !has_data) |>
+        dplyr::transmute(metric, issue = "no_data",
+                         note = "No data under any mapped tag.")
+    stale <- dplyr::filter(coverage, last_end < latest - 45) |>
+        dplyr::transmute(metric, issue = "stale",
+                         note = paste0("Last reported ",
+                                       format(last_end, "%Y-%m-%d"), "."))
+    gaps <- dplyr::filter(coverage, missing_q > 0) |>
+        dplyr::transmute(metric, issue = "gaps",
+                         note = paste0(missing_q, " quarter(s) missing."))
+    tag_switch <- dplyr::filter(coverage, grepl(", ", tags)) |>
+        dplyr::transmute(metric, issue = "tag_switch",
+                         note = paste0("Reported under several tags: ", tags, "."))
+    dplyr::bind_rows(no_data, stale, gaps, tag_switch) |>
+        dplyr::arrange(match(metric, coverage$metric),
+                       match(issue, c("no_data", "stale", "gaps", "tag_switch")))
+}
