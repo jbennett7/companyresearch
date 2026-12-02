@@ -74,6 +74,30 @@ make_history <- function() {
     dplyr::select(metric, period, start, end, val, source, tag, filed, first_filed)
 }
 
+make_q4_history <- function() {
+    tibble::tribble(
+        ~metric, ~period, ~start, ~end, ~val, ~filed, ~tag, ~source, ~first_filed,
+        "diluted_shares", "Q", "2024-01-01", "2024-03-31", 10, "2024-05-10", "WeightedAverageNumberOfDilutedSharesOutstanding", "reported", "2024-05-10",
+        "diluted_shares", "Q", "2024-04-01", "2024-06-30", 10, "2024-08-10", "WeightedAverageNumberOfDilutedSharesOutstanding", "reported", "2024-08-10",
+        "diluted_shares", "Q", "2024-07-01", "2024-09-30", 10, "2024-12-10", "WeightedAverageNumberOfDilutedSharesOutstanding", "reported", "2024-12-10",
+        "diluted_shares", "FY", "2024-01-01", "2024-12-31", 10, "2025-02-15", "WeightedAverageNumberOfDilutedSharesOutstanding", "reported", "2025-02-15",
+        "diluted_shares", "Q", "2025-01-01", "2025-03-31", 10, "2025-05-10", "WeightedAverageNumberOfDilutedSharesOutstanding", "reported", "2025-05-10",
+        "revenue", "Q", "2024-01-01", "2024-03-31", 10, "2024-05-10", "Revenues", "reported", "2024-05-10",
+        "revenue", "Q", "2024-04-01", "2024-06-30", 11, "2024-08-10", "Revenues", "reported", "2024-08-10",
+        "revenue", "Q", "2024-07-01", "2024-09-30", 21, "2024-12-10", "Revenues", "reported", "2024-12-10",
+        "revenue", "FY", "2024-01-01", "2024-12-31", 32, "2025-02-15", "Revenues", "reported", "2025-02-15",
+        "revenue", "Q", "2025-01-01", "2025-03-31", 31, "2025-05-10", "Revenues", "reported", "2025-05-10",
+        "eps_diluted", "Q", "2024-01-01", "2024-03-31", .5, "2024-05-10", "EarningsPerShareDiluted", "reported", "2024-05-10",
+        "eps_diluted", "Q", "2024-04-01", "2024-06-30", .4, "2024-08-10", "EarningsPerShareDiluted", "reported", "2024-08-10",
+        "eps_diluted", "Q", "2024-07-01", "2024-09-30", .6, "2024-12-10", "EarningsPerShareDiluted", "reported", "2024-12-10",
+        "eps_diluted", "Q", "2024-10-01", "2024-12-31", .6, "2025-02-15", "EarningsPerShareDiluted", "reported", "2025-02-15",
+        "eps_diluted", "FY", "2024-01-01", "2024-12-31", .4, "2025-02-15", "EarningsPerShareDiluted", "reported", "2025-02-15",
+        "eps_diluted", "Q", "2025-01-01", "2025-03-31", .5, "2025-05-10", "EarningsPerShareDiluted", "reported", "2025-05-10"
+    ) |>
+    dplyr::mutate(dplyr::across(c(start, end, filed, first_filed), as.Date)) |>
+    dplyr::select(metric, period, start, end, val, source, tag, filed, first_filed)
+}
+
 make_quarters <- function() {
     tibble::tribble(
         ~metric, ~period, ~start, ~end, ~val, ~filed, ~tag, ~source, ~first_filed,
@@ -262,3 +286,4 @@ make_coverage <- function() {
     ) |>
     dplyr::mutate(first_end = as.Date(first_end), last_end = as.Date(last_end))
 }
+

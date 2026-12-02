@@ -12,7 +12,10 @@
 #'
 #' Missing quarters are counted between the first and last quarter (or
 #' balance-sheet date): each gap between consecutive dates counts as
-#' `round(days / 91.3) - 1` missing quarters. Full-year rows are not counted.
+#' `round(days / 91.3) - 1` missing quarters. For non-additive metrics (such as
+#' EPS and average share counts), whose fourth quarters cannot be derived, a
+#' full-year row fills the fourth-quarter slot. For additive metrics a missing
+#' fourth quarter is counted, since it means the derivation failed.
 #'
 #' @param history A history from [company_history()].
 #' @param map The metric map used to build `history`; defaults to
@@ -41,6 +44,7 @@
 #' @export
 history_coverage <- function(history, map = metric_map()) {
     summary <- history |>
+        dplyr::left_join(dplyr::distinct(map, metric, additive), by = "metric") |>
         dplyr::group_by(metric) |>
         dplyr::summarize(
             n_q        = sum(period == "Q"),
@@ -50,12 +54,13 @@ history_coverage <- function(history, map = metric_map()) {
             first_end  = min(end),
             last_end   = max(end),
             missing_q  = {
-                e <- sort(end[period %in% c("Q", "instant")])
+                e <- sort(unique(end[period %in% c("Q", "instant") |
+                                     (period == "FY" & !dplyr::coalesce(additive, TRUE))]))
                 as.integer(sum(round(as.numeric(diff(e)) / 91.3) - 1))
             },
             tags       = paste(unique(tag[order(end)]), collapse = ", "),
             .groups = "drop")
-        dplyr::left_join(dplyr::distinct(map, metric), summary, by = "metric") |>
-            dplyr::mutate(dplyr::across(c(n_q, n_fy, n_instant, n_derived, missing_q),
-                                        ~ dplyr::coalesce(.x, 0L)))
+    dplyr::left_join(dplyr::distinct(map, metric), summary, by = "metric") |>
+        dplyr::mutate(dplyr::across(c(n_q, n_fy, n_instant, n_derived, missing_q),
+                                    ~ dplyr::coalesce(.x, 0L)))
 }

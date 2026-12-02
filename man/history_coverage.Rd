@@ -41,7 +41,10 @@ whose \code{tags} lists several tags switched tags over time.
 
 Missing quarters are counted between the first and last quarter (or
 balance-sheet date): each gap between consecutive dates counts as
-\code{round(days / 91.3) - 1} missing quarters. Full-year rows are not counted.
+\code{round(days / 91.3) - 1} missing quarters. For non-additive metrics (such as
+EPS and average share counts), whose fourth quarters cannot be derived, a
+full-year row fills the fourth-quarter slot. For additive metrics a missing
+fourth quarter is counted, since it means the derivation failed.
 }
 \examples{
 \dontrun{

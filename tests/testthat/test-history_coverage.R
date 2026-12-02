@@ -58,6 +58,26 @@ test_that("history_coverage uses the map it is given", {
     expect_identical(history_coverage(h, map = rev_map)$metric, "revenue")
 })
 
+test_that("history_coverage counts a non-additive Q4 as filled by FY", {
+    h <- history_coverage(make_q4_history())
+    expect_identical(h$missing_q[h$metric == "diluted_shares"], 0L)
+})
+
+test_that("history_coverage still counts a missing additive Q4", {
+    h <- history_coverage(make_q4_history())
+    expect_identical(h$missing_q[h$metric == "revenue"], 1L)
+})
+
+test_that("history_coverage counts Q4 and FY on the same date once", {
+    h <- history_coverage(make_q4_history())
+    expect_identical(h$missing_q[h$metric == "eps_diluted"], 0L)
+})
+
+test_that("history_coverage extends a non-additive range to FY", {
+    h <- history_coverage(derive_quarters(make_resolved()))
+    expect_identical(h$missing_q[h$metric == "eps_diluted"], 2L)
+})
+
 test_that("history_coverage shows AT&T's interest tag switch", {
     skip_on_cran()
     skip_if_offline("www.sec.gov");
