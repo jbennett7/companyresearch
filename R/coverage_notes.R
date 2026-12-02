@@ -7,21 +7,22 @@
 #' A metric can have several notes; a metric with no issues has none. A metric
 #' with no data gets only the `no_data` note.
 #'
-#' @param coverage output of [history_coverage()].
+#' @param coverage Output of [history_coverage()].
 #' @return A tibble with one row per issue, in map order and then in the order
 #'   of the issues below (no rows if there are no issues):
-#'   \describe
+#'   \describe{
 #'     \item{metric}{The metric, as in `coverage`.}
-#'     \item(issue}{`"no_data"`: no rows under any mapped tag.
+#'     \item{issue}{`"no_data"`: no rows under any mapped tag.
 #'         `"stale"`: `last_end` is more than 45 days before the latest
 #'         `last_end` of any metric (the tolerance allows for 52/53-week
 #'         quarters; a metric reported only annually is usually stale).
 #'         `"gaps"`: one or more quarters missing between `first_end` and
 #'         `last_end`. `"tag_switch"`: values came from more than one tag.}
 #'     \item{note}{A short sentence describing the issue, for the tearsheet.}
+#' }
 #' @examples
 #' \dontrun{
-#' h <- company_histoory("732717")
+#' h <- company_history("732717")
 #' coverage_notes(history_coverage(h))
 #' }
 #' @export
