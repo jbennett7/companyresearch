@@ -2,7 +2,7 @@ test_that("company_research has the correct shape", {
     local_mock_research()
     r <- company_research("t", useragent = "ua")
     expect_named(r, c("ticker", "cik", "name", "years", "history", "coverage",
-                      "prices", "ratios", "health", "fundamentals",
+                      "notes", "prices", "ratios", "health", "fundamentals",
                       "valuation", "summary"))
     expect_identical(r$ticker, "T")
     expect_identical(r$cik, "0000000123")
@@ -34,6 +34,7 @@ test_that("company_research list results match direct calls", {
         valuation_summary(company_valuation(make_company_history(), make_market_prices())))
     expect_identical(r$coverage, history_coverage(make_company_history()))
     expect_identical(r$health, ratio_summary(company_ratios(make_company_history())))
+    expect_identical(r$notes, coverage_notes(history_coverage(make_company_history())))
 })
 
 test_that("company_research years error passes through to valuation_summary", {
@@ -103,4 +104,6 @@ test_that("company_research live AT&T Test", {
     expect_identical(nrow(r$health), 10L)
     expect_false(is.null(r$summary))
     expect_true(nrow(r$history) > 0)
+    expect_true("operating_cash_flow" %in%
+                r$notes$metric[r$notes$issue == "tag_switch"])
 })

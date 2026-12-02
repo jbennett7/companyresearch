@@ -71,9 +71,11 @@ test_that("render_tearsheet shows a message when there is no valuation", {
     expect_identical(lengths(gregexpr("data:image/png;base64", html, fixed = TRUE)), 2L)
 })
 
-test_that("render_tearsheet errors if research lacks health", {
+test_that("render_tearsheet errors if research lacks a required element", {
     local_mock_research()
     r <- company_research("abc", useragent = "ua")
-    expect_error(render_tearsheet(r[names(r) != "health"], output_dir = withr::local_tempdir()),
-                 "company_research")
+    for (nm in c("health", "notes")) {
+        expect_error(render_tearsheet(r[names(r) != nm], output_dir = withr::local_tempdir()),
+                     "company_research")
+    }
 })

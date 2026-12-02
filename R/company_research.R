@@ -27,6 +27,8 @@
 #'     \item{years}{The lookback window, in years, used for `summary` and `health`.}
 #'     \item{history}{Fundamentals history from [company_history()].}
 #'     \item{coverage}{Per-metric coverage from [history_coverage()].}
+#'     \item{notes}{Data-quality notes from [coverage_notes()]: metrics with no
+#'         data, stale metrics, gaps and tag switches.}
 #'     \item{prices}{Daily prices from [get_prices()].}
 #'     \item{ratios}{Financial health ratios from [company_ratios()].}
 #'     \item{health}{Each health ratio's latest value against a year earlier
@@ -72,6 +74,7 @@ company_research <- function(ticker,
     health <- ratio_summary(cr, years)
     cv <- company_valuation(h, p, map)
     hc <- history_coverage(h, map)
+    notes <- coverage_notes(hc)
     vs <- if (nrow(cv) > 0) valuation_summary(cv, years) else NULL
     list(
          ticker       = ticker,
@@ -80,6 +83,7 @@ company_research <- function(ticker,
          years        = years,
          history      = h,
          coverage     = hc,
+         notes        = notes,
          prices       = p,
          ratios       = cr,
          health       = health,
