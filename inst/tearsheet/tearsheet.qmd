@@ -103,7 +103,10 @@ if (!is.null(r$summary)) {
                             levels = paste0(labels, ifelse(is_yield(names(labels)), " (%)", "")))
     
     series <- r$valuation |>
-        dplyr::filter(date > cutoff) |>
+        dplyr::filter(date > cutoff)
+    series <- dplyr::cross_join(dplyr::distinct(series, multiple),
+                                dplyr::distinct(series, date)) |>
+        dplyr::left_join(series, by = c("multiple", "date")) |>
         dplyr::mutate(panel = panel(multiple), val = val * scale_for(multiple))
     
     ref <- r$summary |>
@@ -142,7 +145,7 @@ if (nrow(f) > 0) {
         ggplot2::geom_line() +
         ggplot2::facet_wrap(~ label, scales = "free_y", ncol = 2) +
         ggplot2::scale_y_continuous(
-            labels = scales::label_dollar(scale = 1e-9, suffix = "B")) +
+            labels = scales::label_dollar(scale = 1e-9, suffix = "B", accuracy = 1)) +
         ggplot2::labs(x = NULL, y = NULL,
                       subtitle = "Trailing twelve months, USD") +
         ggplot2::theme_minimal()
@@ -246,3 +249,6 @@ if (nrow(r$notes) > 0) {
 - **Prices** are adjusted with Yahoo's split factors. Yahoo sometimes records a
   spin-off as a split (AT&T in April 2022), which distorts market value around
   that date.
+- **GAAP** values are as reported, not adjusted. Impairments and other one-off
+  charges reduce operating income and EBITDA (AT&T in 2020 and 2022), so
+  margins, coverage and EV/EBITDA can swing sharply around them.

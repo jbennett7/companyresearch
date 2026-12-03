@@ -58,8 +58,9 @@ test_that("render_tearsheet summary output", {
     expect_match(html, "Data notes", fixed = TRUE)
     expect_match(html, ">Interest expense</td>", fixed = TRUE)
     expect_match(html, ">No data under any mapped tag.</td>", fixed = TRUE)
-    expect_match(html, "since 20", fixed = TRUE)
+    expect_match(html, "since 2022", fixed = TRUE)
     expect_match(html, "PaymentsToAcquireProductiveAssets", fixed = TRUE)
+    expect_match(html, "GAAP", fixed = TRUE)
     expect_identical(lengths(gregexpr("data:image/png;base64", html, fixed = TRUE)), 3L)
 })
 
