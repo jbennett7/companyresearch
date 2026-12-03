@@ -8,6 +8,11 @@ local_mock_research <- function(history = make_company_history(),
             cik
         },
         get_company = function(cik, useragent, cache) "ABC CORP",
+        get_companyfacts = function(cik, useragent, cache = "./.cache", refresh = FALSE){
+            calls$get_companyfacts <- list(cik = cik, useragent = useragent,
+                                           cache = cache, refresh = refresh)
+            make_facts()
+        },
         .package = "secfilings", .env = env)
     local_mocked_bindings(
         company_history = function(cik, useragent, cache, refresh, map) {
@@ -18,6 +23,12 @@ local_mock_research <- function(history = make_company_history(),
         get_prices = function(ticker, from) {
             calls$get_prices <- list(ticker = ticker, from = from)
             make_market_prices()
+        },
+        latest_statements = function(cik, filing, useragent, cache, scale = 1e6) {
+            calls$latest_statements <- list(cik = cik, accn = filing$accn,
+                                            useragent = useragent, cache = cache)
+            list(accn = filing$accn, form = filing$form, filed = filing$filed,
+                 income = NULL, balance = NULL, cash_flow = NULL)
         },
         .env = env)
     invisible(calls)

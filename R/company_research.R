@@ -18,7 +18,10 @@
 #'     [get_prices()]. Only affects prices, and therefore the valuation; the
 #'     SEC fundamentals history always covers everything filed. Set it at least
 #'     `years` back for a full valuation window.
-#'
+#' @param statements If `TRUE`, build the latest income statement, balance
+#'     sheet and cash flow statement from the most recent 10-K or 10-Q (needs
+#'     the xbrlstatements package; slow, since it downloads and parses the
+#'     whole filing).
 #' @return A named list:
 #'   \describe{
 #'     \item{ticker}{The ticker, in upper case.}
@@ -49,12 +52,14 @@
 #' }
 #' @export
 company_research <- function(ticker,
-                             useragent = Sys.getenv("SEC_USERAGENT"),
-                             cache     = "./.cache",
-                             refresh   = FALSE,
-                             map       = metric_map(),
-                             years     = 10,
-                             from      = "2000-01-01") {
+                             useragent  = Sys.getenv("SEC_USERAGENT"),
+                             cache      = "./.cache",
+                             refresh    = FALSE,
+                             map        = metric_map(),
+                             years      = 10,
+                             from       = "2000-01-01",
+                             statements = rlang::is_installed("xbrlstatements")) {
+
     if (is.na(useragent) || !nzchar(useragent))
         stop("SEC requires a useragent being set. ",
              "Please set the environment variable SEC_USERAGENT.", call. = FALSE)
@@ -76,6 +81,17 @@ company_research <- function(ticker,
     hc <- history_coverage(h, map)
     notes <- coverage_notes(hc)
     vs <- if (nrow(cv) > 0) valuation_summary(cv, years) else NULL
+    st <- NULL
+    if(statements) {
+        facts <- secfilings::get_companyfacts(cik, useragent, cache)
+        filing <- latest_filing(facts)
+        st <- tryCatch(latest_statements(cik, filing, useragent, cache),
+                       error = function(e) {
+                           warning("Could not build the latest statements: ",
+                                   conditionMessage(e), call. = FALSE)
+                           NULL
+                       })
+    }
     list(
          ticker       = ticker,
          cik          = cik,
@@ -89,5 +105,6 @@ company_research <- function(ticker,
          health       = health,
          fundamentals = fu,
          valuation    = cv,
-         summary      = vs)
+         summary      = vs,
+         statements   = st)
 }

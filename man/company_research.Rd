@@ -11,7 +11,8 @@ company_research(
   refresh = FALSE,
   map = metric_map(),
   years = 10,
-  from = "2000-01-01"
+  from = "2000-01-01",
+  statements = rlang::is_installed("xbrlstatements")
 )
 }
 \arguments{
@@ -34,6 +35,11 @@ add tags or change priorities for a particular company.}
 \code{\link[=get_prices]{get_prices()}}. Only affects prices, and therefore the valuation; the
 SEC fundamentals history always covers everything filed. Set it at least
 \code{years} back for a full valuation window.}
+
+\item{statements}{If \code{TRUE}, build the latest income statement, balance
+sheet and cash flow statement from the most recent 10-K or 10-Q (needs
+the xbrlstatements package; slow, since it downloads and parses the
+whole filing).}
 }
 \value{
 A named list:

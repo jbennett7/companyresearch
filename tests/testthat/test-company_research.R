@@ -3,7 +3,7 @@ test_that("company_research has the correct shape", {
     r <- company_research("t", useragent = "ua")
     expect_named(r, c("ticker", "cik", "name", "years", "history", "coverage",
                       "notes", "prices", "ratios", "health", "fundamentals",
-                      "valuation", "summary"))
+                      "valuation", "summary", "statements"))
     expect_identical(r$ticker, "T")
     expect_identical(r$cik, "0000000123")
     expect_identical(r$name, "ABC CORP")
@@ -21,6 +21,38 @@ test_that("company_research forwards its arguments", {
                      list(cik = "0000000123", useragent = "ua", cache = "x",
                           refresh = TRUE, map = metric_map()))
     expect_identical(calls$get_prices, list(ticker = "T", from = "2020-01-01"))
+})
+
+test_that("company_research renders statements correctly", {
+    calls <- local_mock_research()
+    r <- company_research("t", useragent = "ua", cache = "x", refresh = TRUE,
+                          from = "2020-01-01", statements = TRUE)
+    expect_identical(calls$latest_statements,
+                     list(cik = "0000000123", accn = "D", useragent = "ua", cache = "x"))
+    expect_false(calls$get_companyfacts$refresh)
+    expect_identical(r$statements$accn, "D")
+})
+
+test_that("company_research no statements when statements argument is FALSE", {
+    calls <- local_mock_research()
+    r <- company_research("t", useragent = "ua", cache = "x", refresh = TRUE,
+                          from = "2020-01-01", statements = FALSE)
+    expect_null(r$statements)
+    expect_null(calls$get_companyfacts)
+    expect_null(calls$latest_statements)
+    expect_true("statements" %in% names(r))
+})
+
+test_that("company_research statements failure doesn't stop the research", {
+    local_mock_research()
+    local_mocked_bindings(latest_statements = function(cik, filing, useragent,
+                                                       cache, scale = 1e6)
+                          stop("boom"))
+    expect_warning(r <- company_research("t", useragent = "ua", cache = "x",
+                                         refresh = TRUE, from = "2020-01-01",
+                                         statements = TRUE), "boom")
+    expect_null(r$statements)
+    expect_true(nrow(r$valuation) > 0)
 })
 
 test_that("company_research list results match direct calls", {
@@ -106,4 +138,6 @@ test_that("company_research live AT&T Test", {
     expect_true(nrow(r$history) > 0)
     expect_true("operating_cash_flow" %in%
                 r$notes$metric[r$notes$issue == "tag_switch"])
+    expect_true(r$statements$form %in% c("10-K", "10-Q"))
+    expect_false(is.null(r$statements$income))
 })
