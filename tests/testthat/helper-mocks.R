@@ -22,3 +22,25 @@ local_mock_research <- function(history = make_company_history(),
         .env = env)
     invisible(calls)
 }
+
+local_mock_statements <- function(fail = character(), env = parent.frame()) {
+    calls <- new.env()
+    testthat::local_mocked_bindings(
+        process_filing = function(cik, accession, useragent, cache = "./.cache") {
+            calls$process_filing <- list(cik = cik, accession = accession,
+                                         useragent = useragent, cache = cache)
+            list(parsed = TRUE)
+        },
+        build_statement = function(xbrl, kind, form) {
+            calls$forms[[kind]] <- form
+            if (kind %in% fail) stop("No ", kind, " role found.")
+            list(kind = kind, period = if (kind == "balance") "instant" else "YTD",
+                 tree = NULL, data = kind)
+        },
+        format_statement = function(data, tree, scale = 1e6) {
+            calls$scale <- scale
+            tibble::tibble(display_label = data)
+        },
+        .package = "xbrlstatements", .env = env)
+    invisible(calls)
+}
