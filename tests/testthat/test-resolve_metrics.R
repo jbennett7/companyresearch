@@ -72,3 +72,39 @@ test_that("resolve_metrics map override", {
                             end == as.Date("2025-03-31"))
     expect_identical(result$tag, "InterestExpense")
 })
+
+test_that("resolve_metrics ignores a sub-annual fact filed long after its period", {
+    rm <- resolve_metrics(make_stale_facts())
+    row <- rm[rm$end == as.Date("2017-03-31"), ]
+    expect_identical(row$val, 39365)
+    expect_identical(row$accn, "H")
+})
+
+test_that("resolve_metrics first_filed ignores dropped facts", {
+    rm <- resolve_metrics(make_stale_facts())
+    expect_identical(rm$first_filed[rm$end == as.Date("2017-03-31")],
+                     as.Date("2017-05-04"))
+})
+
+test_that("resolve_metrics keeps a fact filed exactly 800 days after its period", {
+    rm <- resolve_metrics(make_stale_facts())
+    expect_equal(rm$val[rm$end == as.Date("2018-03-31")], 110)
+})
+
+test_that("resolve_metrics drops a fact filed 801 days after its period", {
+    rm <- resolve_metrics(make_stale_facts())
+    expect_equal(rm$val[rm$end == as.Date("2018-06-30")], 200)
+    expect_identical(rm$first_filed[rm$end == as.Date("2018-06-30")],
+                     as.Date("2018-08-02"))
+})
+
+test_that("resolve_metrics keeps late annual restatements", {
+    rm <- resolve_metrics(make_stale_facts())
+    expect_identical(rm$val[rm$metric == "revenue" & rm$end == as.Date("2015-12-31")], 1010)
+})
+
+test_that("resolve_metrics keeps late annual restatements", {
+    rm <- resolve_metrics(make_stale_facts())
+    expect_identical(nrow(rm[rm$metric == "total_assets",]), 1L)
+    expect_identical(rm$val[rm$metric == "total_assets"], 5000)
+})

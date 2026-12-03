@@ -12,10 +12,14 @@ execute:
   message: false
 ---
 
+```{=html}
+<style>td { overflow-wrap: anywhere; }</style>
+```
+
 ```{r setup}
-r      <- readRDS(params$data)
+r <- readRDS(params$data)
 latest <- r$prices[which.max(r$prices$date), ]
-as_of  <- max(r$history$first_filed)
+as_of <- max(r$history$first_filed)
 is_yield <- function(m) m %in% c("fcf_yield", "dividend_yield")
 fmt <- function(x, m) {
     out <- ifelse(is_yield(m),
@@ -41,6 +45,15 @@ fmt_num <- function(x, pct, na = "n/m") {
     ifelse(is.na(x), na, out)
 }
 fmt <- function(x, m) fmt_num(x, is_yield(m))
+metric_labels <- c(revenue = "Revenue", operating_income = "Operating income",
+                   net_income = "Net income", interest_expense = "Interest expense",
+                   income_tax = "Income tax", depreciation_amortization = "Depreciation and amortization",
+                   eps_diluted = "Diluted EPS", diluted_shares = "Diluted shares",
+                   operating_cash_flow = "Operating cash flow", capex = "Capital expenditures",
+                   dividends_paid = "Dividends paid", cash = "Cash", total_assets = "Total assets",
+                   equity = "Equity", debt_current = "Current debt",
+                   debt_noncurrent = "Noncurrent debt", shares_outstanding = "Shares outstanding")
+label_metric <- function(m) dplyr::coalesce(unname(metric_labels[m]), m)
 ```
 
 ## `r r$name` (`r r$ticker`)
@@ -194,3 +207,42 @@ if (nrow(r$health) > 0) {
         ggplot2::theme_minimal()
 }
 ```
+
+## Data notes
+
+```{r notes-table}
+if (nrow(r$notes) > 0) {
+    tbl <- r$notes |>
+        dplyr::transmute(
+            Metric    = label_metric(metric),
+            Note      = note)
+
+    knitr::kable(tbl,
+                 col.names = c("Metric", "Note"),
+                 align     = c("l", "l"),
+                 caption   = paste0("Data notes cover the full filing history since ",
+                                    format(min(r$history$end), "%Y"),
+                                    "; the charts show the last ", r$years, " years."))
+}
+```
+
+`r if (nrow(r$notes) == 0) "No data issues found."`
+
+## Method caveats
+
+- **Capex** falls back to `PaymentsToAcquireProductiveAssets` when the PP&E tag
+  is missing. That tag can include more than property, plant and equipment.
+- **Operating cash flow** falls back to continuing operations when the total
+  isn't reported. A TTM value can then mix continuing-only quarters with total
+  quarters.
+- **ROIC is an approximation**:
+  - NOPAT = operating income x (1 - income tax / pretax income)
+  - invested capital = debt + equity - cash
+- **ROE** is understated when equity includes noncontrolling interest.
+- **Ratio signs:** a negative payout ratio means a net loss. A negative net
+  debt/EBITDA means either net cash or negative EBITDA.
+- **Values are the latest filed,** including restatements. Valuation multiples
+  only use a figure from the date it was first filed, so there's no look-ahead.
+- **Prices** are adjusted with Yahoo's split factors. Yahoo sometimes records a
+  spin-off as a split (AT&T in April 2022), which distorts market value around
+  that date.

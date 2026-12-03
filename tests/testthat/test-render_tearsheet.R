@@ -55,6 +55,11 @@ test_that("render_tearsheet summary output", {
     expect_match(html, ">Net debt/EBITDA</td>", fixed = TRUE)
     expect_match(html, ">-</td>", fixed = TRUE)
     expect_no_match(html, ">NA%</td>", fixed = TRUE)
+    expect_match(html, "Data notes", fixed = TRUE)
+    expect_match(html, ">Interest expense</td>", fixed = TRUE)
+    expect_match(html, ">No data under any mapped tag.</td>", fixed = TRUE)
+    expect_match(html, "since 20", fixed = TRUE)
+    expect_match(html, "PaymentsToAcquireProductiveAssets", fixed = TRUE)
     expect_identical(lengths(gregexpr("data:image/png;base64", html, fixed = TRUE)), 3L)
 })
 

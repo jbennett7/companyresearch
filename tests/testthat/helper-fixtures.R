@@ -27,6 +27,26 @@ make_facts <- function() {
     dplyr::select(taxonomy, tag, unit, start, end, val, accn, fy, fp, form, filed, frame)
 }
 
+make_stale_facts <- function() {
+    tibble::tribble(
+        ~taxonomy, ~tag, ~unit, ~start, ~end, ~val, ~accn, ~form, ~filed,
+        "us-gaap", "Revenues", "USD", "2017-01-01", "2017-03-31", 39365, "H", "10-Q", "2017-05-04",
+        "us-gaap", "Revenues", "USD", "2017-01-01", "2017-03-31", 38038, "J", "10-K", "2020-02-20",
+        "us-gaap", "Revenues", "USD", "2018-01-01", "2018-03-31", 100, "K", "10-Q", "2018-05-03",
+        "us-gaap", "Revenues", "USD", "2018-01-01", "2018-03-31", 110, "L", "8-K", "2020-06-08",
+        "us-gaap", "Revenues", "USD", "2018-04-01", "2018-06-30", 200, "M", "10-Q", "2018-08-02",
+        "us-gaap", "Revenues", "USD", "2018-04-01", "2018-06-30", 210, "N", "8-K", "2020-09-08",
+        "us-gaap", "Revenues", "USD", "2015-01-01", "2015-12-31", 1000, "P", "10-K", "2016-02-15",
+        "us-gaap", "Revenues", "USD", "2015-01-01", "2015-12-31", 1010, "J", "10-K", "2020-02-20",
+        "us-gaap", "Assets", "USD", NA_character_, "2015-12-31", 5000, "J", "10-K", "2020-02-20"
+    ) |>
+    dplyr::mutate(
+        start = as.Date(start), end = as.Date(end), filed = as.Date(filed),
+        fy = NA_integer_, fp = NA_character_, frame = NA_character_
+    ) |>
+    dplyr::select(taxonomy, tag, unit, start, end, val, accn, fy, fp, form, filed, frame)
+}
+
 make_resolved <- function() {
     tibble::tribble(
         ~metric, ~tag, ~start, ~end, ~val, ~accn, ~form, ~filed,
