@@ -62,25 +62,33 @@ test_that("render_tearsheet summary output", {
     expect_match(html, "PaymentsToAcquireProductiveAssets", fixed = TRUE)
     expect_match(html, "GAAP", fixed = TRUE)
     expect_identical(lengths(gregexpr("data:image/png;base64", html, fixed = TRUE)), 3L)
+    expect_match(html, "Latest financial statements", fixed = TRUE)
+    expect_match(html, "10-K filed February 15, 2026", fixed = TRUE)
+    expect_match(html, ">Revenues</td>", fixed = TRUE)
+    expect_match(html, "Dec 31, 2025", fixed = TRUE)
+    expect_match(html, "(\u00a0|&nbsp;){4}Service revenue")
+    expect_match(html, "Fiscal year; USD millions", fixed = TRUE)
+    expect_match(html, "Not available for this filing.", fixed = TRUE)
 })
 
 test_that("render_tearsheet shows a message when there is no valuation", {
     skip_if(is.null(quarto::quarto_path()))
     local_mock_research(history = dplyr::filter(make_company_history(),
                                                 metric != "shares_outstanding"))
-    r <- company_research("abc", useragent = "ua")
+    r <- company_research("abc", useragent = "ua", statements = FALSE)
     dir <- withr::local_tempdir()
     out <- render_tearsheet(r, output_dir = dir)
     html <- paste(readLines(out, warn = FALSE), collapse = "\n")
     expect_match(html, "No valuation", fixed = TRUE)
     expect_match(html, "Financial health", fixed = TRUE)
+    expect_match(html, "Statements were not built.", fixed = TRUE)
     expect_identical(lengths(gregexpr("data:image/png;base64", html, fixed = TRUE)), 2L)
 })
 
 test_that("render_tearsheet errors if research lacks a required element", {
     local_mock_research()
     r <- company_research("abc", useragent = "ua")
-    for (nm in c("health", "notes")) {
+    for (nm in c("health", "notes", "statements")) {
         expect_error(render_tearsheet(r[names(r) != nm], output_dir = withr::local_tempdir()),
                      "company_research")
     }

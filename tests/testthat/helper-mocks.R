@@ -27,8 +27,7 @@ local_mock_research <- function(history = make_company_history(),
         latest_statements = function(cik, filing, useragent, cache, scale = 1e6) {
             calls$latest_statements <- list(cik = cik, accn = filing$accn,
                                             useragent = useragent, cache = cache)
-            list(accn = filing$accn, form = filing$form, filed = filing$filed,
-                 income = NULL, balance = NULL, cash_flow = NULL)
+            make_statements(filing)
         },
         .env = env)
     invisible(calls)

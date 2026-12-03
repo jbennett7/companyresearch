@@ -16,7 +16,7 @@ render_tearsheet <- function(research, output_dir = ".", output_file = NULL, qui
                            reason = "to render the tearsheet")
     if (!is.list(research) || !all(c("ticker", "cik", "name", "history",
         "coverage", "notes", "prices", "ratios", "valuation", "summary",
-        "years", "fundamentals", "health") %in% names(research)))
+        "years", "fundamentals", "health", "statements") %in% names(research)))
             stop("research must be the output of company_research()", call. = FALSE)
     if (is.null(output_file)) output_file <- paste0(research$ticker, ".html")
     if (is.null(quarto::quarto_path()))

@@ -307,3 +307,12 @@ make_coverage <- function() {
     dplyr::mutate(first_end = as.Date(first_end), last_end = as.Date(last_end))
 }
 
+make_statements <- function(filing) {
+    tbl <- tibble::tibble(display_label = c("Revenues", "  Service revenue", "Net income"),
+                          `2025-12-31` = c("100", "80", "(5)"),
+                          `2024-12-31` = c("90", "70", "12"))
+    list(accn = filing$accn, form = filing$form, filed = filing$filed,
+         income = list(period = "FY", table = tbl),
+         balance = NULL,
+         cash_flow = list(period = "FY", table = tbl))
+}
