@@ -126,6 +126,7 @@ test_that("company_research live AT&T Test", {
     skip_on_cran()
     skip_if_offline("query1.finance.yahoo.com")
     skip_if_offline("www.sec.gov")
+    skip_if_offline("www.xbrl.org")
     ua <- Sys.getenv("SEC_USERAGENT")
     skip_if(ua == "", "SEC_USERAGENT not set")
     suppressMessages({

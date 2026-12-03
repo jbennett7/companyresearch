@@ -66,6 +66,7 @@ test_that("latest_statements live AT&T Test", {
     skip_if_not_installed("xbrlstatements")
     skip_on_cran()
     skip_if_offline("www.sec.gov")
+    skip_if_offline("www.xbrl.org")
     ua <- Sys.getenv("SEC_USERAGENT")
     skip_if(ua == "", "SEC_USERAGENT not set")
     cache = withr::local_tempdir()
