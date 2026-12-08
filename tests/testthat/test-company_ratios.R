@@ -29,7 +29,7 @@ test_that("company_ratios mixed ratios", {
     fy <- dplyr::filter(r, period == "FY", ratio %in% c("roe", "roic",
             "net_debt_to_ebitda"), start == as.Date("2025-01-01"))
     expect_equal(setNames(fy$val, fy$ratio),
-        c(net_debt_to_ebitda = 1.2, roe = 0.24, roic = 0.2))
+        c(net_debt_to_ebitda = 1.2, roe = 0.24, roic = 0.1975))
 })
 
 test_that("company_ratios no mixed ratio has a Q row", {
@@ -61,6 +61,31 @@ test_that("company_ratios only ratios come out", {
                "net_debt_to_ebitda", "roe", "roic")))
 })
 
+test_that("company_ratios roic ignores income tax", {
+    h <- make_ratio_history()
+    h$val[h$metric == "income_tax"] <- -1000   # a huge one-off tax benefit
+    roic <- function(h) dplyr::filter(company_ratios(h), ratio == "roic")$val
+    expect_equal(roic(h), roic(make_ratio_history()))
+})
+
+test_that("statutory_tax_rate is 35% before 2018 and 21% from 2018", {
+    expect_equal(statutory_tax_rate(as.Date("2017-01-01"), as.Date("2017-12-31")), 0.35)
+    expect_equal(statutory_tax_rate(as.Date("2018-01-01"), as.Date("2018-12-31")), 0.21)
+    expect_equal(statutory_tax_rate(as.Date("2018-04-01"), as.Date("2019-03-31")), 0.21)
+})
+
+test_that("statutory_tax_rate blends by days across 2018-01-01", {
+    # TTM 2017-04-01 to 2018-03-31: 275 days in 2017, 90 in 2018
+    expect_equal(statutory_tax_rate(as.Date("2017-04-01"), as.Date("2018-03-31")),
+                 (0.35 * 275 + 0.21 * 90) / 365)
+})
+
+test_that("statutory_tax_rate is vectorized", {
+    expect_equal(statutory_tax_rate(as.Date(c("2017-01-01", "2018-01-01")),
+                                    as.Date(c("2017-12-31", "2018-12-31"))),
+                 c(0.35, 0.21))
+})
+
 test_that("company_ratios AT&T Live test", {
     skip_on_cran()
     skip_if_offline("www.sec.gov")
@@ -71,3 +96,4 @@ test_that("company_ratios AT&T Live test", {
     expect_equal(r$val[r$ratio == "operating_margin" & r$period == "TTM" & r$end == end],
                  r$val[r$ratio == "operating_margin" & r$period == "FY"  & r$end == end])
 })
+

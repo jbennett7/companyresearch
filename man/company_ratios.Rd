@@ -36,8 +36,9 @@ computed along the way.
 Ratios that combine a flow with a balance-sheet value (\code{roe}, \code{roic},
 \code{net_debt_to_ebitda}) use fiscal-year and TTM flows against the balance
 sheet at the same period end; there are no quarterly versions. \code{roic} is an
-approximation: NOPAT = operating income x (1 - income tax / (net income +
-income tax)), invested capital = total debt + equity - cash. When equity
+approximation: NOPAT = operating income x (1 - the US federal statutory tax
+rate: 35\% before 2018, 21\% from 2018, blended by days for periods spanning
+the change), invested capital = total debt + equity - cash. When equity
 includes noncontrolling interest (see \code{\link[=metric_map]{metric_map()}}), \code{roe} is understated.
 Gross margin is not included. Ratios that divide by zero are dropped.
 }

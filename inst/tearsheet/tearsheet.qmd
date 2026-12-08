@@ -321,8 +321,15 @@ if (nrow(r$notes) > 0) {
   isn't reported. A TTM value can then mix continuing-only quarters with total
   quarters.
 - **ROIC is an approximation**:
-  - NOPAT = operating income x (1 - income tax / pretax income)
+  - NOPAT = operating income x (1 - US federal statutory tax rate). The rate is
+    35% before 2018 and 21% from 2018, blended by days for periods that span
+    the change. The company's own tax rate isn't used, because one-off tax
+    items and pretax income near zero make it swing wildly.
   - invested capital = debt + equity - cash
+  - Because of the fixed rate, ROIC is understated for companies whose actual
+    tax rate is lower than statutory, and overstated when it is higher. ROIC
+    also rises by about 20% from 2018 because of the rate cut alone. State and
+    foreign taxes aren't included.
 - **ROE** is understated when equity includes noncontrolling interest.
 - **Ratio signs:** a negative payout ratio means a net loss. A negative net
   debt/EBITDA means either net cash or negative EBITDA.
