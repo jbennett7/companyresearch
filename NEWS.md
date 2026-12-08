@@ -1,0 +1,16 @@
+# companyresearch 1.0.0
+
+First release.
+
+* `company_research()` builds everything for one company from its ticker:
+  fundamentals history from SEC companyfacts, prices from Yahoo, health ratios,
+  monthly valuation multiples and their summaries.
+* `render_tearsheet()` writes a one-page HTML tearsheet: valuation,
+  fundamentals, financial health, the latest filed statements, data notes and
+  method caveats.
+* Each stage is exported on its own: `company_history()`, `history_coverage()`,
+  `coverage_notes()`, `company_ratios()`, `get_prices()`,
+  `company_valuation()`, `valuation_summary()`, `ratio_summary()`, and
+  `metric_map()`.
+* Filer errors are flagged, not corrected: impossible share counts are ignored
+  and noted, and cash flow lines whose sign may be wrong are marked.
