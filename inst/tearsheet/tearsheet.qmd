@@ -59,6 +59,17 @@ period_labels <- c("3M" = "Three months", YTD = "Year to date",
 sign_note <- paste("\u2020 The sign shown may be wrong. The filer's XBRL says this",
                    "line subtracts from its total but doesn't mark it for display",
                    "as negative (or the reverse). The value is as filed.")
+clip_note <- paste("\u00d7 marks a value beyond the chart's range (more than 3",
+                   "interquartile ranges outside the middle half), drawn at the edge.",
+                   "The tables show the actual values.")
+clamp <- function(d, col = "val") {
+    x  <- d[[col]]
+    lo <- dplyr::coalesce(d$lower_fence, -Inf)
+    hi <- dplyr::coalesce(d$upper_fence, Inf)
+    d$clipped <- !is.na(x) & (x < lo | x > hi)
+    d[[col]] <- pmin(pmax(x, lo), hi)
+    d
+}
 show_statement <- function(s) {
     if (is.null(s)) return(knitr::asis_output("Not available for this filing."))
     tbl <- s$table
@@ -115,11 +126,17 @@ if (!is.null(r$summary)) {
 #| fig-width: 9
 #| fig-height: 5
 #| fig-alt: "Monthly valuation multiples against their historical median and middle half"
+val_clipped <- FALSE
 if (!is.null(r$summary)) {
     cutoff <- cutoff_from(r$summary$date[1])
     scale_for <- function(m) ifelse(is_yield(m), 100, 1)
     panel     <- function(m) factor(paste0(labels[m], ifelse(is_yield(m), " (%)", "")),
                             levels = paste0(labels, ifelse(is_yield(names(labels)), " (%)", "")))
+    
+    ref <- r$summary |>
+        dplyr::mutate(panel = panel(multiple),
+                      dplyr::across(c(current, median, p25, p75, lower_fence, upper_fence),
+                                    ~ .x * scale_for(multiple)))
     
     series <- r$valuation |>
         dplyr::filter(date > cutoff)
@@ -128,10 +145,12 @@ if (!is.null(r$summary)) {
         dplyr::left_join(series, by = c("multiple", "date")) |>
         dplyr::mutate(panel = panel(multiple), val = val * scale_for(multiple))
     
-    ref <- r$summary |>
-        dplyr::mutate(panel = panel(multiple),
-                      dplyr::across(c(current, median, p25, p75), ~ .x * scale_for(multiple)))
-    
+    series <- series |>
+        dplyr::left_join(dplyr::select(ref, multiple, lower_fence, upper_fence),
+                         by = "multiple") |>
+        clamp()
+    ref <- clamp(ref, "current")
+    val_clipped <- any(series$clipped) || any(ref$clipped)
     ggplot2::ggplot(series, ggplot2::aes(date, val)) +
         ggplot2::geom_rect(data = ref, inherit.aes = FALSE,
                            ggplot2::aes(xmin = -Inf, xmax = Inf, ymin = p25, ymax = p75),
@@ -139,13 +158,19 @@ if (!is.null(r$summary)) {
         ggplot2::geom_hline(data = ref, ggplot2::aes(yintercept = median),
                             linetype = "dashed", color = "grey40") +
         ggplot2::geom_line() +
+        ggplot2::geom_point(data = dplyr::filter(series, clipped), shape = 4,
+                            size = 2, stroke = 0.8) +
         ggplot2::geom_point(data = dplyr::filter(ref, !is.na(current)),
-                            ggplot2::aes(x = date, y = current), color = "firebrick") +
+                            ggplot2::aes(x = date, y = current, shape = clipped),
+                            color = "firebrick", size = 2.5, stroke = 1) +
+        ggplot2::scale_shape_manual(values = c(`FALSE` = 19, `TRUE` = 4), guide = "none") +
         ggplot2::facet_wrap(~ panel, scales = "free_y", ncol = 3) +
         ggplot2::labs(x = NULL, y = NULL) +
         ggplot2::theme_minimal()
 }
 ```
+
+`r if (val_clipped) clip_note`
 
 ## Fundamentals
 
@@ -202,6 +227,7 @@ if (nrow(r$health) > 0) {
 #| fig-width: 9
 #| fig-height: 7
 #| fig-alt: "Trailing-twelve-month health ratios against their median over the window"
+health_clipped <- FALSE
 if (nrow(r$health) > 0) {
     x <- dplyr::filter(r$ratios, period %in% c("TTM", "instant"))
     cutoff <- cutoff_from(max(x$end))
@@ -210,25 +236,35 @@ if (nrow(r$health) > 0) {
         paste0(health_labels[m], ifelse(is_pct(m), " (%)", "")),
         levels = paste0(health_labels, ifelse(is_pct(names(health_labels)), " (%)", "")))
 
-    series <- x |>
-        dplyr::filter(end > cutoff) |>
-        dplyr::mutate(panel = health_panel(ratio), val = val * health_scale(ratio))
-
     ref <- r$health |>
         dplyr::mutate(panel = health_panel(ratio),
-                      dplyr::across(c(current, median), ~ .x * health_scale(ratio)))
+                      dplyr::across(c(current, median, lower_fence, upper_fence),
+                                    ~ .x * health_scale(ratio)))
+
+    series <- x |>
+        dplyr::filter(end > cutoff) |>
+        dplyr::mutate(panel = health_panel(ratio), val = val * health_scale(ratio)) |>
+        dplyr::left_join(dplyr::select(ref, ratio, lower_fence, upper_fence), by = "ratio") |>
+        clamp()
+    ref <- clamp(ref, "current")
+    health_clipped <- any(series$clipped) || any(ref$clipped)
 
     ggplot2::ggplot(series, ggplot2::aes(end, val)) +
         ggplot2::geom_hline(data = ref, ggplot2::aes(yintercept = median),
                             linetype = "dashed", color = "grey40") +
         ggplot2::geom_line() +
-        ggplot2::geom_point(data = ref, ggplot2::aes(x = end, y = current),
-                            color = "firebrick") +
+        ggplot2::geom_point(data = dplyr::filter(series, clipped), shape = 4,
+                            size = 2, stroke = 0.8) +
+        ggplot2::geom_point(data = ref, ggplot2::aes(x = end, y = current, shape = clipped),
+                            color = "firebrick", size = 2.5, stroke = 1) +
+        ggplot2::scale_shape_manual(values = c(`FALSE` = 19, `TRUE` = 4), guide = "none") +
         ggplot2::facet_wrap(~ panel, scales = "free_y", ncol = 3, drop = TRUE) +
         ggplot2::labs(x = NULL, y = NULL) +
         ggplot2::theme_minimal()
 }
 ```
+
+`r if (health_clipped) clip_note`
 
 ## Latest financial statements
 

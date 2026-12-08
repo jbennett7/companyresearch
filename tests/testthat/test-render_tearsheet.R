@@ -96,3 +96,25 @@ test_that("render_tearsheet errors if research lacks a required element", {
                      "company_research")
     }
 })
+
+test_that("render_tearsheet notes clamped chart values only when there are any", {
+    skip_if(is.null(quarto::quarto_path()))
+    local_mock_research()
+    r <- company_research("abc", useragent = "ua")
+    note <- "marks a value beyond the chart"
+    count_notes <- function(r) {
+        out <- render_tearsheet(r, output_dir = withr::local_tempdir())
+        html <- paste(readLines(out, warn = FALSE), collapse = "\n")
+        sum(gregexpr(note, html, fixed = TRUE)[[1]] > 0)
+    }
+    no_fences <- function(d) dplyr::mutate(d, lower_fence = -Inf, upper_fence = Inf)
+
+    r$summary <- no_fences(r$summary); r$health <- no_fences(r$health)
+    expect_identical(count_notes(r), 0L)
+
+    r$summary$upper_fence <- r$summary$median           # forces clamping in valuation only
+    expect_identical(count_notes(r), 1L)
+
+    r$health$upper_fence <- r$health$median             # and in health
+    expect_identical(count_notes(r), 2L)
+})
