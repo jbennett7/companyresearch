@@ -25,6 +25,9 @@ other ratios' when a ratio's inputs stop being filed.}
 before \code{end} (so 52/53-week fiscal years match), or \code{NA} if there is
 none.}
 \item{median}{The median of the ratio within the window.}
+\item{lower_fence, upper_fence}{Q1 - 3 IQR and Q3 + 3 IQR over the
+window: values outside are extreme. \code{-Inf} and \code{Inf} when the IQR is
+zero. The tearsheet draws values outside at the edge of the chart.}
 \item{n}{The number of periods in the window.}
 }
 }

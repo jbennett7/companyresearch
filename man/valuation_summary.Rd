@@ -23,7 +23,11 @@ A tibble with one row per multiple:
 \item{p75}{The 75th quantile of the multiple}
 \item{min}{The min value of the multiple}
 \item{max}{The max value of the multiple}
-\item{percentile}{Share of months in the window with a value at or below \code{current}}
+\item{lower_fence, upper_fence}{Q1 - 3 IQR and Q3 + 3 IQR over the
+window: values outside are extreme. \code{-Inf} and \code{Inf} when the IQR is
+zero. The tearsheet draws values outside at the edge of the chart.}
+\item{percentile}{Share of months in the window with a value at or below
+\code{current}}
 \item{n}{Number of months in the window}
 }
 }

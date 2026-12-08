@@ -1,6 +1,7 @@
 test_that("ratio_summary has the correct shape", {
     rs <- ratio_summary(make_ratios())
-    expect_named(rs, c("ratio", "end", "current", "year_ago", "median", "n"))
+    expect_named(rs, c("ratio", "end", "current", "year_ago", "median",
+                       "lower_fence", "upper_fence", "n"))
     expect_identical(nrow(rs), 5L)
     expect_identical(rs$ratio, sort(rs$ratio))
 })
@@ -43,4 +44,19 @@ test_that("ratio_summary guard", {
 test_that("ratio_summary empty input", {
     expect_identical(nrow(ratio_summary(make_ratios()[0,])), 0L)
     expect_no_warning(nrow(ratio_summary(make_ratios()[0,])))
+    expect_named(ratio_summary(make_ratios()[0,]), names(ratio_summary(make_ratios())))
+})
+
+test_that("ratio_summary fences use only the window", {
+    # years = 2: net_margin window is 0.025, 0.03, 0.04, 0.05, 0.06
+    # -> Q1 0.03, Q3 0.05, IQR 0.02
+    rs <- ratio_summary(make_ratios(), years = 2)
+    nm <- rs[rs$ratio == "net_margin", ]
+    expect_equal(c(nm$lower_fence, nm$upper_fence), c(-0.03, 0.11))
+})
+
+test_that("ratio_summary fences don't clip when the window is empty", {
+    rs <- ratio_summary(make_ratios(), years = 1)
+    ic <- rs[rs$ratio == "interest_coverage", ]
+    expect_identical(c(ic$lower_fence, ic$upper_fence), c(-Inf, Inf))
 })

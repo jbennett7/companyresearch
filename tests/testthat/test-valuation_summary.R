@@ -1,7 +1,8 @@
 test_that("valuation_summary has the correct shape", {
     vs <- valuation_summary(make_valuation())
     expect_named(vs, c("multiple", "date", "current", "median",
-                       "p25", "p75", "min", "max", "percentile", "n"))
+                       "p25", "p75", "min", "max", "lower_fence",
+                       "upper_fence", "percentile", "n"))
     expect_identical(nrow(vs), 3L)
     expect_identical(vs$multiple, c("fcf_yield", "pe", "ps"))
 })
@@ -51,4 +52,15 @@ test_that("valuation_summary window edge at years = 10 is cutoff", {
 test_that("valuation_summary rejects invalid years", {
     expect_error(valuation_summary(make_valuation(), years = 2.5), "years")
     expect_error(valuation_summary(make_valuation(), years = 0), "years")
+})
+
+test_that("valuation_summary fences are Q1 - 3 IQR and Q3 + 3 IQR of the window", {
+    # years = 10: pe is 10, 12, 14, 16, 28 -> Q1 12, Q3 16, IQR 4
+    vs <- valuation_summary(make_valuation())
+    pe <- vs[vs$multiple == "pe",]
+    expect_equal(c(pe$lower_fence, pe$upper_fence), c(0, 28))
+    # years = 20 adds the 2013 value of 100 -> Q1 12.5, Q3 25, IQR 12.5
+    vs <- valuation_summary(make_valuation(), years = 20)
+    pe <- vs[vs$multiple == "pe", ]
+    expect_equal(c(pe$lower_fence, pe$upper_fence), c(-25, 62.5))
 })

@@ -19,7 +19,11 @@
 #'     \item{p75}{The 75th quantile of the multiple}
 #'     \item{min}{The min value of the multiple}
 #'     \item{max}{The max value of the multiple}
-#'     \item{percentile}{Share of months in the window with a value at or below `current`}
+#'     \item{lower_fence, upper_fence}{Q1 - 3 IQR and Q3 + 3 IQR over the
+#'        window: values outside are extreme. `-Inf` and `Inf` when the IQR is
+#'        zero. The tearsheet draws values outside at the edge of the chart.}
+#'     \item{percentile}{Share of months in the window with a value at or below
+#'        `current`}
 #'     \item{n}{Number of months in the window}
 #'   }
 #' @examples
@@ -41,6 +45,8 @@ valuation_summary <- function(valuation, years = 10) {
                      p75 = stats::quantile(val, probs = 0.75, names = FALSE),
                      min = min(val),
                      max = max(val),
+                     lower_fence = outlier_limits(val)[1],
+                     upper_fence = outlier_limits(val)[2],
                      percentile = mean(val <= current),
                      n = dplyr::n(),
                      .by = multiple) |>

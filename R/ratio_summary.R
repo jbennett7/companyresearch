@@ -20,6 +20,9 @@
 #'       before `end` (so 52/53-week fiscal years match), or `NA` if there is
 #'       none.}
 #'     \item{median}{The median of the ratio within the window.}
+#'     \item{lower_fence, upper_fence}{Q1 - 3 IQR and Q3 + 3 IQR over the
+#'        window: values outside are extreme. `-Inf` and `Inf` when the IQR is
+#'        zero. The tearsheet draws values outside at the edge of the chart.}
 #'     \item{n}{The number of periods in the window.}
 #'   }
 #' @examples
@@ -35,7 +38,8 @@ ratio_summary <- function(ratios, years = 10) {
     if (nrow(x) == 0)
         return(dplyr::tibble(ratio = character(), end = as.Date(character()),
                              current = numeric(), year_ago = numeric(),
-                             median = numeric(),  n = integer()))
+                             median = numeric(),  lower_fence = numeric(),
+                             upper_fence = numeric(), n = integer()))
     latest <- max(x$end)
     cutoff <- seq(latest, by = paste0("-", years, " years"), length.out = 2)[2]
     dplyr::summarize(x,
@@ -45,6 +49,8 @@ ratio_summary <- function(ratios, years = 10) {
             if(length(prior) == 0) NA_real_ else val[end == max(prior)]
         },
         median = stats::median(val[end > cutoff]),
+        lower_fence = outlier_limits(val[end > cutoff])[1],
+        upper_fence = outlier_limits(val[end > cutoff])[2],
         n = sum(end > cutoff),
         end = max(end),
         .by = ratio) |>
