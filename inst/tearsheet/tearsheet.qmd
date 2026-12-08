@@ -56,16 +56,22 @@ metric_labels <- c(revenue = "Revenue", operating_income = "Operating income",
 label_metric <- function(m) dplyr::coalesce(unname(metric_labels[m]), m)
 period_labels <- c("3M" = "Three months", YTD = "Year to date",
                    FY = "Fiscal year", instant = "At period end")
+sign_note <- paste("\u2020 The sign shown may be wrong. The filer's XBRL says this",
+                   "line subtracts from its total but doesn't mark it for display",
+                   "as negative (or the reverse). The value is as filed.")
 show_statement <- function(s) {
     if (is.null(s)) return(knitr::asis_output("Not available for this filing."))
     tbl <- s$table
+    flagged <- any(endsWith(tbl$display_label, "\u2020"))
     lead <- nchar(tbl$display_label) - nchar(sub("^ +", "", tbl$display_label))
     tbl$display_label <- paste0(strrep("\u00a0", lead * 2), sub("^ +", "", tbl$display_label))
     dates <- setdiff(names(tbl), "display_label")
-    knitr::kable(tbl, col.names = c("", format(as.Date(dates), "%b %d, %Y")),
-                 align = c("l", rep("r", length(dates))),
-                 caption = paste0(period_labels[s$period],
-                                  "; USD millions, except per-share amounts"))
+    out <- knitr::kable(tbl, col.names = c("", format(as.Date(dates), "%b %d, %Y")),
+                        align = c("l", rep("r", length(dates))),
+                        caption = paste0(period_labels[s$period],
+                                         "; USD millions, except per-share amounts"))
+    if (!flagged) return(out)
+    knitr::asis_output(paste0(paste(out, collapse = "\n"), "\n\n", sign_note, "\n"))
 }
 ```
 

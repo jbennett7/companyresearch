@@ -69,6 +69,9 @@ test_that("render_tearsheet summary output", {
     expect_match(html, "(\u00a0|&nbsp;){4}Service revenue")
     expect_match(html, "Fiscal year; USD millions", fixed = TRUE)
     expect_match(html, "Not available for this filing.", fixed = TRUE)
+    expect_match(html, "Repayments of debt \u2020", fixed = TRUE)
+    n_notes <- sum(gregexpr("The sign shown may be wrong", html, fixed = TRUE)[[1]] > 0)
+    expect_identical(n_notes, 1L)
 })
 
 test_that("render_tearsheet shows a message when there is no valuation", {

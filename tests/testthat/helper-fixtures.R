@@ -311,8 +311,11 @@ make_statements <- function(filing) {
     tbl <- tibble::tibble(display_label = c("Revenues", "  Service revenue", "Net income"),
                           `2025-12-31` = c("100", "80", "(5)"),
                           `2024-12-31` = c("90", "70", "12"))
+    cf <- tibble::tibble(display_label = c("Net income", "  Repayments of debt \u2020"),
+                         `2025-12-31` = c("(5)", "30"),
+                         `2024-12-31` = c("12", "0"))
     list(accn = filing$accn, form = filing$form, filed = filing$filed,
          income = list(period = "FY", table = tbl),
          balance = NULL,
-         cash_flow = list(period = "FY", table = tbl))
+         cash_flow = list(period = "FY", table = cf))
 }
