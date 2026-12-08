@@ -23,13 +23,16 @@ latest_known <- function(history, name, period = "instant") {
 #' spin-off ratio, so market cap is overstated. For AT&T this is about 32% in
 #' April 2022. It corrects itself at the next filing.
 #'
+#' Share counts of zero or less are ignored (see `invalid_value_notes()`).
+#'
 #' @noRd
 #' @param history the history plus `add_derived_metrics()`
 #' @param prices the output of [get_prices()]
 #' @return A tibble with the following variables: `date`, `close`, `shares`,
 #'     `market_cap`, `net_debt`, `enterprise_value`, `shares_end`, `net_debt_end`
 market_values <- function(history, prices) {
-    shares_tbl <- latest_known(history, "shares_outstanding") |>
+    shares_tbl <- latest_known(dplyr::filter(history, !is_invalid_shares(metric, val)),
+                               "shares_outstanding") |>
         dplyr::left_join(dplyr::select(prices, price_date = date, split_factor),
             dplyr::join_by(closest(end >= price_date))) |>
         dplyr::transmute(shares_end = end, shares = val / split_factor,
@@ -48,4 +51,27 @@ market_values <- function(history, prices) {
     dplyr::mutate(market_cap = close * shares, enterprise_value = market_cap + net_debt) |>
     dplyr::select(date, close, shares, market_cap, net_debt, enterprise_value, shares_end,
                   net_debt_end)
+}
+
+#' Share counts that can't be right
+#'
+#' @noRd
+#' @param metric,val columns of a history
+#' @return `TRUE` for `shares_outstanding` values of zero or less
+is_invalid_shares <- function(metric, val) metric == "shares_outstanding" & val <= 0
+
+#' Notes for values that were ignored as impossible
+#'
+#' @noRd
+#' @param history a history in the standard layout
+#' @return A tibble with `metric`, `issue` (`"invalid"`) and `note`, one row per
+#'     ignored value; no rows if there are none.
+invalid_value_notes <- function(history) {
+    dplyr::filter(history, is_invalid_shares(metric, val)) |>
+        dplyr::arrange(end) |>
+        dplyr::transmute(metric, issue = "invalid",
+                         note = paste0("Ignored a reported value of ",
+                                       format(val, big.mark = ",", scientific = FALSE),
+                                       " for ", format(end, "%Y-%m-%d"),
+                                       " (filed ", format(filed, "%Y-%m-%d"), ")."))
 }

@@ -182,6 +182,13 @@ make_market_history <- function() {
     dplyr::select(metric, period, start, end, val, source, tag, filed, first_filed)
 }
 
+make_zero_shares_history <- function()
+    dplyr::bind_rows(make_market_history(), tibble::tibble(
+        metric = "shares_outstanding", period = "instant", start = as.Date(NA),
+        end = as.Date("2024-02-15"), val = 0, source = "reported",
+        tag = "EntityCommonStockSharesOutstanding",
+        filed = as.Date("2024-02-20"), first_filed = as.Date("2024-02-20")))
+
 make_company_history <- function() {
     dplyr::bind_rows(make_market_history(),
         tibble::tribble(

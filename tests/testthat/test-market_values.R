@@ -54,3 +54,29 @@ test_that("market_values ignores other metrics", {
     h <- dplyr::filter(make_market_history(), metric != "revenue")
     expect_identical(mv, market_values(h, make_market_prices()))
 })
+
+test_that("market_values ignores a share count of zero", {
+    expect_identical(market_values(make_zero_shares_history(), make_market_prices()),
+                     market_values(make_market_history(), make_market_prices()))
+})
+
+test_that("is_invalid_shares flags only share counts of zero or less", {
+    expect_identical(
+        is_invalid_shares(c("shares_outstanding", "shares_outstanding", "shares_outstanding",
+                            "net_income", "interest_expense"),
+                          c(0, -1, 5e9, -150, 0)),
+                     c(TRUE, TRUE, FALSE, FALSE, FALSE))
+})
+
+test_that("invalid_value_notes describes each ignored value", {
+    n <- invalid_value_notes(make_zero_shares_history())
+    expect_identical(n$metric, "shares_outstanding")
+    expect_identical(n$issue, "invalid")
+    expect_identical(n$note, "Ignored a reported value of 0 for 2024-02-15 (filed 2024-02-20).")
+})
+
+test_that("invalid_value_notes has no rows when every value is valid", {
+    n <- invalid_value_notes(make_market_history())
+    expect_identical(nrow(n), 0L)
+    expect_named(n, c("metric", "issue", "note"))
+})

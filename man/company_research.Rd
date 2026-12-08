@@ -51,7 +51,8 @@ A named list:
 \item{history}{Fundamentals history from \code{\link[=company_history]{company_history()}}.}
 \item{coverage}{Per-metric coverage from \code{\link[=history_coverage]{history_coverage()}}.}
 \item{notes}{Data-quality notes from \code{\link[=coverage_notes]{coverage_notes()}}: metrics with no
-data, stale metrics, gaps and tag switches.}
+data, stale metrics, gaps, tag switches and impossible values that
+were ignored (a share count of zero or less).}
 \item{prices}{Daily prices from \code{\link[=get_prices]{get_prices()}}.}
 \item{ratios}{Financial health ratios from \code{\link[=company_ratios]{company_ratios()}}.}
 \item{health}{Each health ratio's latest value against a year earlier

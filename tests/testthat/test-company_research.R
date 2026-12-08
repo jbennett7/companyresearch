@@ -66,7 +66,10 @@ test_that("company_research list results match direct calls", {
         valuation_summary(company_valuation(make_company_history(), make_market_prices())))
     expect_identical(r$coverage, history_coverage(make_company_history()))
     expect_identical(r$health, ratio_summary(company_ratios(make_company_history())))
-    expect_identical(r$notes, coverage_notes(history_coverage(make_company_history())))
+    expect_identical(r$notes, dplyr::bind_rows(
+        coverage_notes(history_coverage(make_company_history())),
+        invalid_value_notes(make_company_history())) |>
+        dplyr::arrange(match(metric, history_coverage(make_company_history())$metric)))
 })
 
 test_that("company_research years error passes through to valuation_summary", {
@@ -122,6 +125,17 @@ test_that("company_research the years argument reaches ratio_summary()", {
     expect_identical(seen, 3)
 })
 
+test_that("company_research ensure that notes has a shares_outstanding / invalid row", {
+    h <- dplyr::bind_rows(make_company_history(),
+                          dplyr::filter(make_zero_shares_history(), val == 0))
+    local_mock_research(history = h)
+    r <- company_research("t", useragent = "ua", years = 3)
+    notes <- dplyr::filter(r$notes, metric == "shares_outstanding" & issue == "invalid")
+    valuation <- dplyr::filter(r$valuation, val == 0)
+    expect_identical(nrow(notes), 1L)
+    expect_identical(nrow(valuation), 0L)
+})
+
 test_that("company_research live AT&T Test", {
     skip_on_cran()
     skip_if_offline("query1.finance.yahoo.com")
@@ -141,4 +155,6 @@ test_that("company_research live AT&T Test", {
                 r$notes$metric[r$notes$issue == "tag_switch"])
     expect_true(r$statements$form %in% c("10-K", "10-Q"))
     expect_false(is.null(r$statements$income))
+    expect_true(any(r$notes$metric == "shares_outstanding" & r$notes$issue == "invalid"))
 })
+

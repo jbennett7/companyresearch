@@ -31,7 +31,8 @@
 #'     \item{history}{Fundamentals history from [company_history()].}
 #'     \item{coverage}{Per-metric coverage from [history_coverage()].}
 #'     \item{notes}{Data-quality notes from [coverage_notes()]: metrics with no
-#'         data, stale metrics, gaps and tag switches.}
+#'         data, stale metrics, gaps, tag switches and impossible values that
+#'         were ignored (a share count of zero or less).}
 #'     \item{prices}{Daily prices from [get_prices()].}
 #'     \item{ratios}{Financial health ratios from [company_ratios()].}
 #'     \item{health}{Each health ratio's latest value against a year earlier
@@ -79,7 +80,8 @@ company_research <- function(ticker,
     health <- ratio_summary(cr, years)
     cv <- company_valuation(h, p, map)
     hc <- history_coverage(h, map)
-    notes <- coverage_notes(hc)
+    notes <- dplyr::bind_rows(coverage_notes(hc), invalid_value_notes(h)) |>
+        dplyr::arrange(match(metric, hc$metric))
     vs <- if (nrow(cv) > 0) valuation_summary(cv, years) else NULL
     st <- NULL
     if(statements) {
