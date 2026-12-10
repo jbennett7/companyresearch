@@ -1,3 +1,23 @@
+#' Total debt: current + noncurrent, plus short-term borrowings when current
+#' debt excludes them (tag other than DebtCurrent). A date without short-term
+#' borrowings counts as none.
+#' @noRd
+total_debt <- function(history) {
+    current_tag <- dplyr::filter(history, metric == "debt_current", period == "instant") |>
+        dplyr::select(end, current_tag = tag)
+    stb <- dplyr::filter(history, metric == "short_term_borrowings", period == "instant") |>
+        dplyr::select(end, stb = val, stb_filed = filed, stb_first_filed = first_filed)
+    combine_metrics(history, "total_debt", "debt_current", "debt_noncurrent", `+`) |>
+        dplyr::left_join(current_tag, by = "end") |>
+        dplyr::left_join(stb, by = "end") |>
+        dplyr::mutate(
+            add         = current_tag != "DebtCurrent" & !is.na(stb),
+            val         = val + dplyr::if_else(add, stb, 0),
+            filed       = dplyr::if_else(add, pmax(filed, stb_filed), filed),
+            first_filed = dplyr::if_else(add, pmax(first_filed, stb_first_filed), first_filed)) |>
+        dplyr::select(-current_tag, -stb, -stb_filed, -stb_first_filed, -add)
+}
+
 #' Combine two metrics into a new one, period by period
 #'
 #' @noRd
@@ -58,8 +78,7 @@ combine_with_balance <- function(history, name, flow, balance, op){
 #' @param history output from [company_history()]
 #' @return `history` with the computed rows appended
 add_derived_metrics <- function(history) {
-    debt <- combine_metrics(history, "total_debt", "debt_current", "debt_noncurrent", `+`)
-    history <- dplyr::bind_rows(history, debt)
+    history <- dplyr::bind_rows(history, total_debt(history))
     dplyr::bind_rows(
         history,
         combine_metrics(history, "net_debt", "total_debt", "cash", `-`),

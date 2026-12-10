@@ -14,3 +14,9 @@ First release.
   `metric_map()`.
 * Filer errors are flagged, not corrected: impossible share counts are ignored
   and noted, and cash flow lines whose sign may be wrong are marked.
+
+# companyresearch 1.0.1
+
+* Total debt now includes short-term borrowings (commercial paper) for
+  companies whose current debt is only the current portion of long-term debt
+  (e.g. Microsoft).

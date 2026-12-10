@@ -1,6 +1,6 @@
 Package: companyresearch
 Title: Public Company Research in Depth
-Version: 1.0.0
+Version: 1.0.1
 Authors@R: 
     person("Joseph", "Bennett", , "jbennett@jbennettconsulting.com", role = c("aut", "cre"))
 Description: A research tool for studying one public company in depth. Given a

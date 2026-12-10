@@ -320,6 +320,9 @@ if (nrow(r$notes) > 0) {
 - **Operating cash flow** falls back to continuing operations when the total
   isn't reported. A TTM value can then mix continuing-only quarters with total
   quarters.
+- **Debt** is current plus noncurrent debt. When current debt is only the
+  current portion of long-term debt, short-term borrowings such as commercial
+  paper are added; a date without them counts as none.
 - **ROIC is an approximation**:
   - NOPAT = operating income x (1 - US federal statutory tax rate). The rate is
     35% before 2018 and 21% from 2018, blended by days for periods that span

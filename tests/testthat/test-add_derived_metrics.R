@@ -48,3 +48,34 @@ test_that("add_derived_metrics dates a computed value by its later input", {
                      tibble::tibble(filed = as.Date("2025-05-10"),
                                     first_filed = as.Date("2025-05-10")))
 })
+
+debt_history <- function(current_tag, stb=NULL) {
+    h <- tibble::tibble(metric = c("debt_current", "debt_noncurrent"),
+                        val = c(100, 900), tag = c(current_tag, "LongTermDebtNoncurrent"))
+    if (!is.null(stb))
+        h <- tibble::add_row(h, metric = "short_term_borrowings", val = stb,
+                             tag = "ShortTermBorrowings")
+    dplyr::mutate(h, period = "instant", start = as.Date(NA), end = as.Date("2025-12-31"),
+                  source = "reported", filed = as.Date("2026-02-15"),
+                  first_filed = as.Date("2026-02-15")) |>
+        dplyr::select(metric, period, start, end, val, source, tag, filed, first_filed)
+}
+total <- function(h) dplyr::filter(add_derived_metrics(h), metric == "total_debt")
+
+test_that("total_debt adds short-term borrowings to LongTermDebtCurrent", {
+    expect_equal(total(debt_history("LongTermDebtCurrent", stb = 40))$val, 1040)
+})
+
+test_that("total_debt doesn't add short-term borrowings to DebtCurrent", {
+    expect_equal(total(debt_history("DebtCurrent", stb = 40))$val, 1000)
+})
+
+test_that("total_debt counts missing short-term borrowings as none", {
+    expect_equal(total(debt_history("LongTermDebtCurrent"))$val, 1000)
+})
+
+test_that("total_debt is first known when its last part is filed", {
+    h <- debt_history("LongTermDebtCurrent", stb = 40)
+    h$first_filed[h$metric == "short_term_borrowings"] <- as.Date("2026-03-01")
+    expect_identical(total(h)$first_filed, as.Date("2026-03-01"))
+})

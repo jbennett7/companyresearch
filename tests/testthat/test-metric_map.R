@@ -50,7 +50,7 @@ test_that("metric_map tags exist in real data (AT&T)", {
         cf <- secfilings::get_companyfacts("732717", ua, withr::local_tempdir())
     })
     not_used_by_att <- c("SalesRevenueNet", "DepreciationAndAmortization",
-                         "StockholdersEquity")
+                         "StockholdersEquity", "ShortTermBorrowings")
     expected <- setdiff(metric_map()$tag, not_used_by_att)
     expect_identical(setdiff(expected, unique(cf$tag)), character(0))
 })

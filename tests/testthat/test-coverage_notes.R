@@ -53,3 +53,8 @@ test_that("coverage_notes gives no warning when every metric is no_data", {
     expect_identical(nrow(n), 1L)
     expect_identical(n$issue, "no_data")
 })
+
+test_that("coverage_notes gives no notes for short-term borrowings", {
+    cov <- dplyr::mutate(make_coverage()[5, ], metric = "short_term_borrowings")
+    expect_identical(nrow(coverage_notes(cov)), 0L)
+})

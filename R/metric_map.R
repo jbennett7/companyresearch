@@ -10,6 +10,11 @@
 #' Cash falls back to the total including restricted cash, which slightly
 #' understates net debt (and so enterprise value).
 #'
+#' Short-term borrowings (commercial paper and similar) are added to total debt
+#' only when current debt comes from `LongTermDebtCurrent`, which excludes
+#' them; `DebtCurrent` already includes them. A date without short-term
+#' borrowings counts as none.
+#'
 #' `shares_outstanding` is the share count from each filing's cover page
 #' (`dei:EntityCommonStockSharesOutstanding`), as of a date shortly before
 #' filing. Companies with several share classes may report it only per class,
@@ -76,6 +81,8 @@ metric_map <- function() {
         "debt_current", "us-gaap", "LongTermDebtCurrent", 2L, "instant", "USD", FALSE,
         "debt_noncurrent", "us-gaap", "LongTermDebtAndCapitalLeaseObligations", 1L, "instant", "USD", FALSE,
         "debt_noncurrent", "us-gaap", "LongTermDebtNoncurrent", 2L, "instant", "USD", FALSE,
+        "short_term_borrowings", "us-gaap", "ShortTermBorrowings", 1L, "instant", "USD", FALSE,
+        "short_term_borrowings", "us-gaap", "CommercialPaper", 2L, "instant", "USD", FALSE,
         "shares_outstanding", "dei", "EntityCommonStockSharesOutstanding", 1L, "instant", "shares", FALSE
     )
 }
