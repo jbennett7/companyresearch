@@ -14,7 +14,8 @@ A tibble with one row per issue, in map order and then in the order
 of the issues below (no rows if there are no issues):
 \describe{
 \item{metric}{The metric, as in \code{coverage}.}
-\item{issue}{\code{"no_data"}: no rows under any mapped tag.
+\item{issue}{\code{"no_data"}: no rows under any mapped tag; the note names
+the measures that can't be calculated without it.
 \code{"stale"}: \code{last_end} is more than 45 days before the latest
 \code{last_end} of any metric (the tolerance allows for 52/53-week
 quarters; a metric reported only annually is usually stale).

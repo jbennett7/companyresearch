@@ -10,12 +10,20 @@ test_that("coverage_notes produce predictable rows and order", {
     expect_identical(n$issue, c("tag_switch", "stale", "gaps", "no_data"))
 })
 
-test_that("coverage_notes has predicatble note texts", {
+test_that("coverage_notes has predictable note texts", {
     n <- coverage_notes(make_coverage())
-    expect_identical(n$note, c("Reported under several tags: A, B.",
-                               "Last reported 2023-06-30.",
-                               "2 quarter(s) missing.",
-                               "No data under any mapped tag."))
+    expect_identical(n$note, c(
+        "Reported under several tags: A, B.",
+        "Last reported 2023-06-30.",
+        "2 quarter(s) missing.",
+        "No data under any mapped tag; the company may report it under its own tag."))
+})
+
+test_that("coverage_notes names the measures a missing metric breaks", {
+    cov <- dplyr::mutate(make_coverage()[5, ], metric = "depreciation_amortization")
+    expect_identical(coverage_notes(cov)$note,
+        paste("No data under any mapped tag; the company may report it under its own tag.",
+              "Without it, EV/EBITDA and net debt/EBITDA can't be calculated."))
 })
 
 test_that("coverage_notes enforces the 45-day boundary", {
