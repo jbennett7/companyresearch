@@ -112,6 +112,20 @@ test_that("derive_quarters derived rows take their dates from the later row", {
 
 })
 
+test_that("derive_quarters derives a 16-week Q4 from 36-week YTD", {
+    r <- tibble::tribble(
+        ~metric, ~tag, ~start, ~end, ~val, ~accn, ~form, ~filed,
+        "revenue", "Revenues", "2024-09-02", "2024-11-24", 60, "A", "10-Q", "2024-12-15",
+        "revenue", "Revenues", "2024-09-02", "2025-02-16", 125, "B", "10-Q", "2025-03-10",
+        "revenue", "Revenues", "2024-09-02", "2025-05-11", 190, "C", "10-Q", "2025-06-01",
+        "revenue", "Revenues", "2024-09-02", "2025-08-31", 275, "D", "10-K", "2025-10-08") |>
+        dplyr::mutate(dplyr::across(c(start, end, filed), as.Date), first_filed = filed)
+    q <- dplyr::filter(derive_quarters(r), period == "Q")
+    expect_identical(q$end, as.Date(c("2024-11-24", "2025-02-16", "2025-05-11", "2025-08-31")))
+    expect_equal(q$val, c(60, 65, 65, 85))
+    expect_identical(q$start[4], as.Date("2025-05-12"))
+})
+
 test_that("Live AT&T check", {
     skip_on_cran()
     skip_if_offline("www.sec.gov");

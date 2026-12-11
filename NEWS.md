@@ -28,3 +28,13 @@ First release.
   (`CashCashEquivalentsAndShortTermInvestments`) is used when tagged; otherwise
   short-term investments are added to cash. Cash-rich companies such as
   Microsoft now show net cash.
+
+# companyresearch 1.1.1
+
+* Quarters of 16 or 17 weeks are now recognized, so 52/53-week retailers (e.g.
+  Costco, Kroger) no longer lose their long quarter and the year-to-date
+  periods that include it. Previously Costco was missing every fourth quarter.
+* Fundamentals chart axis labels are no longer rounded to whole billions ($2.5B
+  showed as $3B).
+* The tearsheet's method caveats now explain that special dividends are
+  included in dividends paid and inflate the dividend measures.
