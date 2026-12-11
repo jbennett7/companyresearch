@@ -1,3 +1,8 @@
+test_that("is_stale allows a value up to 366 days past its end", {
+    end <- as.Date("2024-01-01")
+    expect_identical(is_stale(end + c(366, 367), end), c(FALSE, TRUE))
+})
+
 test_that("latest_known keeps the latest end when one filing reports two", {
     expect_identical(
         latest_known(make_market_history(), "net_debt"),
@@ -60,6 +65,17 @@ test_that("market_values ignores a share count of zero", {
                      market_values(make_market_history(), make_market_prices()))
 })
 
+test_that("market_values doesn't use values more than a year old", {
+    prices <- dplyr::bind_rows(make_market_prices(), tibble::tibble(
+        date = as.Date(c("2025-02-28", "2025-04-30")), close = 20, split_factor = 1))
+    mv <- market_values(make_market_history(), prices)
+    late <- dplyr::filter(mv, date == as.Date("2025-02-28"))
+    expect_equal(late$shares, 210)              # 2024-03-15: 350 days old
+    expect_true(is.na(late$net_debt))           # 2023-12-31: 425 days old
+    expect_true(is.na(late$enterprise_value))
+    expect_false(as.Date("2025-04-30") %in% mv$date)  # shares 411 days old
+})
+
 test_that("is_invalid_shares flags only share counts of zero or less", {
     expect_identical(
         is_invalid_shares(c("shares_outstanding", "shares_outstanding", "shares_outstanding",
@@ -80,3 +96,4 @@ test_that("invalid_value_notes has no rows when every value is valid", {
     expect_identical(nrow(n), 0L)
     expect_named(n, c("metric", "issue", "note"))
 })
+

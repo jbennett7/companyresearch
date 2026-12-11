@@ -1,5 +1,8 @@
 #' Monthly values of one valuation multiple
 #'
+#' A TTM flow more than a year past its period end isn't used, so a multiple
+#' stops when the company stops reporting its flow quarterly.
+#'
 #' @noRd
 #' @param market_value output of `market_values()`
 #' @param history history with derived metrics and TTM rows
@@ -12,7 +15,7 @@
 multiple_rows <- function(market_value, history, name, flow, base, op, positive) {
     ttm <- latest_known(history, flow, period = "TTM")
     dplyr::inner_join(market_value, ttm, dplyr::join_by(closest(date >= known))) |>
-         dplyr::filter(!positive | val > 0) |>
+         dplyr::filter(!is_stale(date, end), !positive | val > 0) |>
          dplyr::transmute(date, multiple = name, val = op(.data[[base]], val), end) |>
          dplyr::filter(is.finite(val))
 }

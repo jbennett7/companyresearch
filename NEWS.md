@@ -38,3 +38,12 @@ First release.
   showed as $3B).
 * The tearsheet's method caveats now explain that special dividends are
   included in dividends paid and inflate the dividend measures.
+
+# companyresearch 1.1.2
+
+* Valuation no longer uses a share count, net debt or TTM flow more than a year
+  past its period end. Previously a metric the company stopped reporting
+  quarterly was carried forward indefinitely (JPM's P/S used 2014 revenue
+  through 2026).
+* The financial health table leaves out ratios with no value in the 10-year
+  window.

@@ -119,7 +119,7 @@ test_that("company_research the years argument reaches ratio_summary()", {
     seen <- NULL
     local_mocked_bindings(ratio_summary = function(ratios, years = 10) {
         seen <<- years
-        dplyr::tibble()
+        dplyr::tibble(ratio = character(), n = integer())
     })
     r <- company_research("t", useragent = "ua", years = 3)
     expect_identical(seen, 3)
@@ -158,3 +158,7 @@ test_that("company_research live AT&T Test", {
     expect_true(any(r$notes$metric == "shares_outstanding" & r$notes$issue == "invalid"))
 })
 
+test_that("health_summary leaves out ratios with no value in the window", {
+    expect_true("interest_coverage" %in% ratio_summary(make_ratios(), years = 1)$ratio)
+    expect_false("interest_coverage" %in% health_summary(make_ratios(), years = 1)$ratio)
+})

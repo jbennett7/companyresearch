@@ -1,3 +1,12 @@
+#' Health ratios to show: those with a value in the window
+#'
+#' @noRd
+#' @param ratios output of [company_ratios()]
+#' @param years the lookback window
+#' @return `ratio_summary()` without ratios that have no value in the window
+health_summary <- function(ratios, years)
+    dplyr::filter(ratio_summary(ratios, years), n > 0)
+
 #' Research one company from its ticker
 #'
 #' Looks up the company's CIK from its ticker, downloads its SEC companyfacts
@@ -36,7 +45,8 @@
 #'     \item{prices}{Daily prices from [get_prices()].}
 #'     \item{ratios}{Financial health ratios from [company_ratios()].}
 #'     \item{health}{Each health ratio's latest value against a year earlier
-#'         and its median over the window, from [ratio_summary()].}
+#'         and its median over the window, from [ratio_summary()]. Ratios with
+#'         no value in the window are left out.}
 #'     \item{fundamentals}{Trailing-twelve-month revenue, operating income, net
 #'         income and free cash flow: `metric`, `end`, `val`, `first_filed`}
 #'     \item{valuation}{Monthly multiples from [company_valuation()].}
@@ -77,7 +87,7 @@ company_research <- function(ticker,
         dplyr::arrange(metric, end)
     p <- get_prices(ticker, from)
     cr <- company_ratios(h, map)
-    health <- ratio_summary(cr, years)
+    health <- health_summary(cr, years)
     cv <- company_valuation(h, p, map)
     hc <- history_coverage(h, map)
     notes <- dplyr::bind_rows(coverage_notes(hc), invalid_value_notes(h)) |>

@@ -94,7 +94,9 @@ valuation_summary(v)                       # current vs. history
 `render_tearsheet()` writes one HTML page with:
 
 - **Valuation:** P/E, P/S, EV/EBITDA, free cash flow yield and dividend yield,
-  each against its own median and range, with monthly charts.
+  each against its own median and range, with monthly charts. Inputs more than
+  a year past their period end aren't used, so a multiple stops when a company
+  stops reporting what it needs.
 - **Fundamentals:** trailing-twelve-month revenue, operating income, net
   income and free cash flow.
 - **Financial health:** margins, return on equity and on invested capital,

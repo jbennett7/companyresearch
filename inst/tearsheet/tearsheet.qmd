@@ -340,7 +340,9 @@ if (nrow(r$notes) > 0) {
 - **Ratio signs:** a negative payout ratio means a net loss. A negative net
   debt/EBITDA means either net cash or negative EBITDA.
 - **Values are the latest filed,** including restatements. Valuation multiples
-  only use a figure from the date it was first filed, so there's no look-ahead.
+  only use a figure from the date it was first filed, so there's no look-ahead,
+  and never one more than a year past its period end: a multiple stops when the
+  company stops reporting its inputs.
 - **Prices** are adjusted with Yahoo's split factors. Yahoo sometimes records a
   spin-off as a split (AT&T in April 2022), which distorts market value around
   that date.

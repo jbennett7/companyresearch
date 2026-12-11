@@ -60,3 +60,15 @@ test_that("company_valuation has no ev_ebitda when net_debt does not exist", {
     expect_identical(nrow(cv |> dplyr::filter(multiple == "dividend_yield")), 3L)
 })
 
+test_that("company_valuation drops a multiple whose TTM flow is more than a year old", {
+    h <- dplyr::bind_rows(make_company_history(), tibble::tibble(
+        metric = "shares_outstanding", period = "instant", start = as.Date(NA),
+        end = as.Date("2025-01-20"), val = 210, source = "reported",
+        tag = "EntityCommonStockSharesOutstanding",
+        filed = as.Date("2025-01-25"), first_filed = as.Date("2025-01-25")))
+    prices <- dplyr::bind_rows(make_market_prices(), tibble::tibble(
+        date = as.Date(c("2025-02-28", "2025-04-30")), close = 20, split_factor = 1))
+    ps <- dplyr::filter(company_valuation(h, prices), multiple == "ps")
+    expect_true(as.Date("2025-02-28") %in% ps$date)    # TTM end 2024-03-31: 334 days
+    expect_false(as.Date("2025-04-30") %in% ps$date)   # 395 days
+})

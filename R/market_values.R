@@ -1,3 +1,15 @@
+#' Whether a value is too old to use for valuation
+#'
+#' A value is stale more than 366 days after its period end. Normal filing lag
+#' is at most about five months, so only a metric the company stopped reporting
+#' is affected.
+#'
+#' @noRd
+#' @param date the valuation date
+#' @param end the end of the period the value covers
+#' @return `TRUE` when `date` is more than 366 days after `end`
+is_stale <- function(date, end) as.numeric(date - end) > 366
+
 #' Reduce one metric to the rows an as-of join can use.
 #'
 #' @noRd
@@ -25,6 +37,9 @@ latest_known <- function(history, name, period = "instant") {
 #'
 #' Share counts of zero or less are ignored (see `invalid_value_notes()`).
 #'
+#' Share counts and net debt more than a year past their period end aren't
+#' used.
+#'
 #' @noRd
 #' @param history the history plus `add_derived_metrics()`
 #' @param prices the output of [get_prices()]
@@ -47,6 +62,9 @@ market_values <- function(history, prices) {
     dplyr::select(-month) |>
     dplyr::left_join(shares_tbl, dplyr::join_by(closest(date >= shares_known))) |>
     dplyr::left_join(debt_tbl, dplyr::join_by(closest(date >= net_debt_known))) |>
+    dplyr::mutate(
+        shares   = dplyr::if_else(is_stale(date, shares_end), NA_real_, shares),
+        net_debt = dplyr::if_else(is_stale(date, net_debt_end), NA_real_, net_debt)) |>
     dplyr::filter(!is.na(shares)) |>
     dplyr::mutate(market_cap = close * shares, enterprise_value = market_cap + net_debt) |>
     dplyr::select(date, close, shares, market_cap, net_debt, enterprise_value, shares_end,
