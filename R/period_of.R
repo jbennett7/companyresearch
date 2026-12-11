@@ -8,9 +8,9 @@ period_of <- function(start, end) {
     days <- as.numeric(end - start) + 1
     dplyr::case_when(
         is.na(start)                   ~ "instant",
-        dplyr::between(days, 77, 105)  ~ "3M",
-        dplyr::between(days, 168, 196) ~ "6M",
-        dplyr::between(days, 259, 287) ~ "9M",
+        dplyr::between(days, 77, 120)  ~ "3M",       # 11-17 weeks
+        dplyr::between(days, 154, 210) ~ "6M",       # 22-30 weeks
+        dplyr::between(days, 238, 294) ~ "9M",       # 34-42 weeks
         dplyr::between(days, 350, 378) ~ "FY",
         TRUE                          ~ "other")
 }

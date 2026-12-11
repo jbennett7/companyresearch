@@ -25,10 +25,9 @@ test_that("period_of 52/53-week years", {
 
 test_that("period_of unusual periods give other", {
     start <- as.Date("2024-01-01")
-    # 112 days 16-week quarter
-    expect_identical(period_of(start, start+111), "other")
-    # 60 days
-    expect_identical(period_of(start, start+59), "other")
+    expect_identical(period_of(start, start+59), "other")    # 60 days
+    expect_identical(period_of(start, start+121), "other")   # 122-day stub
+    expect_identical(period_of(start, start+139), "other")   # 20 weeks
 })
 
 test_that("period_of is vectorized and handles NA starts in a mixed vector", {
@@ -39,9 +38,22 @@ test_that("period_of is vectorized and handles NA starts in a mixed vector", {
                      c("3M", "6M", "9M", "FY", "instant", "other"))
 })
 
+test_that("period_of handles 16- and 17-week retail quarters", {
+    start <- as.Date("2024-09-02")
+    # Costco: 12/12/12/16 weeks
+    expect_identical(period_of(start, start + c(83, 167, 251, 363)),
+                     c("3M", "6M", "9M", "FY"))
+    # Kroger: 16/12/12/12 weeks
+    expect_identical(period_of(start, start + c(111, 195, 279, 363)),
+                     c("3M", "6M", "9M", "FY"))
+    # 17-week fourth quarter in a 53-week year
+    expect_identical(period_of(start, start + 118), "3M")
+})
+
 test_that("period_of every range boundary", {
     start <- as.Date("2024-01-01")
-    days <- c(76, 77, 105, 106, 167, 168, 196, 197, 258, 259, 287, 288, 349, 350, 378, 379)
+    days <- c(76, 77, 120, 121, 153, 154, 210, 211,
+              237, 238,294, 295, 349, 350, 378, 379)
     expect_identical(
         period_of(rep(start, length(days)), start + days - 1),
         c("other", "3M", "3M", "other", "other", "6M", "6M", "other",

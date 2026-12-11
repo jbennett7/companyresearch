@@ -124,8 +124,9 @@ shares outstanding (from the filing cover page).
 
 When a company switches tags, the history continues on the next tag in the
 list. Quarters a company didn't report directly are derived from year-to-date
-values (Q4 = full year − 9 months). For a company the default map misses, pass
-a modified copy:
+values (Q4 = full year − 9 months). 52/53-week fiscal years are handled,
+including retailers whose quarters run 12, 12, 12, and 16 weeks. For a company
+the default map misses, pass a modified copy:
 
 ```r
 m <- metric_map() |>
@@ -164,6 +165,9 @@ A few choices to be aware of:
   that's all a company tags.
 - **Valuation** uses the latest reported shares outstanding and net debt as of
   each month-end, so it lags the filings by up to a quarter.
+- **Special dividends** are counted with regular dividends; filings don't
+  separate them. Dividend yield, payout ratio and dividend coverage spike for a
+  year after one, and the 10-year medians include those spikes.
 
 ## Limitations
 
