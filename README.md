@@ -118,8 +118,9 @@ priority order:
 
 revenue, operating income, net income, income tax, interest expense,
 depreciation and amortization, diluted EPS, diluted shares, operating cash
-flow, capital expenditure, dividends paid, cash, current and noncurrent debt,
-equity, total assets, and shares outstanding (from the filing cover page).
+flow, capital expenditure, dividends paid, cash, short-term investments,
+current and noncurrent debt, short-term borrowings, equity, total assets, and
+shares outstanding (from the filing cover page).
 
 When a company switches tags, the history continues on the next tag in the
 list. Quarters a company didn't report directly are derived from year-to-date
@@ -153,6 +154,12 @@ A few choices to be aware of:
   2018), not the company's effective rate, which breaks down when pretax income
   is near zero or distorted by one-off items. ROIC therefore steps up in 2018,
   and is understated for companies with a structurally low tax rate.
+- **Net Debt** is total debt minus cash and short-term investments; ROIC's
+  invested capital subtracts the same amount. Total debt includes short-term
+  borrowings (commercial paper) when the company's current debt is only the
+  current portion of long-term debt. Long-term investments aren't counted as
+  cash, so a company holding large non-current securities looks less cash-rich
+  than some sources show.
 - **Equity** falls back to the total including noncontrolling interest when
   that's all a company tags.
 - **Valuation** uses the latest reported shares outstanding and net debt as of
@@ -161,7 +168,8 @@ A few choices to be aware of:
 ## Limitations
 
 - Only standard us-gaap tags are covered. Company-specific extension tags (for
-  example AT&T's `t:` goodwill impairment) aren't in companyfacts.
+  example AT&T's `t:` goodwill impairment, for example, or Microsoft's
+  depreciation and amortization, which leaves its EBITDA and EV/EBITDA missing.
 - Designed for ordinary US operating companies. Banks, insurers and REITs use
   different revenue and debt concepts, and foreign filers (20-F, IFRS) aren't
   covered.

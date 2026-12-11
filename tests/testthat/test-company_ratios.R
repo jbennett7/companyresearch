@@ -86,6 +86,16 @@ test_that("statutory_tax_rate is vectorized", {
                  c(0.35, 0.21))
 })
 
+test_that("roic counts short-term investments like cash", {
+    h <- make_ratio_history()
+    roic <- function(h) dplyr::filter(company_ratios(h), ratio == "roic")$val
+    sti <- dplyr::filter(h, metric == "cash") |>
+        dplyr::mutate(metric = "short_term_investments", val = 50, tag = "ShortTermInvestments")
+    more_cash <- dplyr::mutate(h, val = dplyr::if_else(metric == "cash", val + 50, val))
+    expect_equal(roic(dplyr::bind_rows(h, sti)), roic(more_cash))
+    expect_false(isTRUE(all.equal(roic(more_cash), roic(h))))
+})
+
 test_that("company_ratios AT&T Live test", {
     skip_on_cran()
     skip_if_offline("www.sec.gov")

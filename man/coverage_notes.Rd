@@ -32,6 +32,9 @@ quarters, and metrics reported under more than one tag.
 \details{
 A metric can have several notes; a metric with no issues has none. A metric
 with no data gets only the \code{no_data} note.
+
+Short-term borrowings and short-term investments get no notes: companies
+report them only when they have any.
 }
 \examples{
 \dontrun{

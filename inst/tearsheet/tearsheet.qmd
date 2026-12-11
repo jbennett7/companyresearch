@@ -323,12 +323,15 @@ if (nrow(r$notes) > 0) {
 - **Debt** is current plus noncurrent debt. When current debt is only the
   current portion of long-term debt, short-term borrowings such as commercial
   paper are added; a date without them counts as none.
+- **Net debt** subtracts cash and short-term investments (the company's
+  reported total when available). Long-term investments aren't counted, so net
+  debt is overstated for companies holding large long-term securities.
 - **ROIC is an approximation**:
   - NOPAT = operating income x (1 - US federal statutory tax rate). The rate is
     35% before 2018 and 21% from 2018, blended by days for periods that span
     the change. The company's own tax rate isn't used, because one-off tax
     items and pretax income near zero make it swing wildly.
-  - invested capital = debt + equity - cash
+  - invested capital = debt + equity - cash and short-term investments
   - Because of the fixed rate, ROIC is understated for companies whose actual
     tax rate is lower than statutory, and overstated when it is higher. ROIC
     also rises by about 20% from 2018 because of the rate cut alone. State and
