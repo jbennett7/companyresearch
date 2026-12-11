@@ -49,7 +49,7 @@ company_ratios <- function(history, map = metric_map()) {
                           val = val * (1 - statutory_tax_rate(start, end)),
                           source = "computed", tag = NA_character_))
     h <- dplyr::bind_rows(h,
-        combine_metrics(h, "invested_capital", "debt_plus_equity", "cash", `-`))
+        combine_metrics(h, "invested_capital", "debt_plus_equity", "liquid_assets", `-`))
 
     ratios <- dplyr::bind_rows(
         combine_metrics(h, "operating_margin", "operating_income", "revenue", `/`),

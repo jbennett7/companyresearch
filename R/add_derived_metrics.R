@@ -67,21 +67,43 @@ combine_with_balance <- function(history, name, flow, balance, op){
             first_filed = pmax(first_filed_a, first_filed_b))
 }
 
+#' Cash and short-term investments: the reported total when tagged for a date,
+#' otherwise cash plus short-term investments (none if not reported).
+#' @noRd
+liquid_assets <- function(history) {
+    total <- dplyr::filter(history, metric == "cash_and_short_term_investments",
+                           period == "instant")
+    sti <- dplyr::filter(history, metric == "short_term_investments", period == "instant") |>
+        dplyr::select(end, sti = val, sti_filed = filed, sti_first_filed = first_filed)
+    from_parts <- dplyr::filter(history, metric == "cash", period == "instant",
+                                !end %in% total$end) |>
+        dplyr::left_join(sti, by = "end") |>
+        dplyr::mutate(
+            add         = !is.na(sti),
+            val         = val + dplyr::if_else(add, sti, 0),
+            filed       = dplyr::if_else(add, pmax(filed, sti_filed), filed),
+            first_filed = dplyr::if_else(add, pmax(first_filed, sti_first_filed), first_filed)) |>
+        dplyr::select(-sti, -sti_filed, -sti_first_filed, -add)
+    dplyr::bind_rows(total, from_parts) |>
+        dplyr::mutate(metric = "liquid_assets", source = "computed", tag = NA_character_)
+}
+
 #' Add metrics computed from other metrics
 #'
 #' Adds fcf (operating cash flow - capex), ebitda (operating income + D&A),
-#' total_debt (current + noncurrent debt) and net_debt (total debt - cash), for
-#' each period where both inputs exist. Computed rows have source "computed",
-#' no tag, and the later of the two inputs' filing dates.
+#' total_debt (current + noncurrent debt) and net_debt (total debt - cash and
+#' short-term investments), for each period where both inputs exist. Computed
+#' rows have source "computed", no tag, and the later of the two inputs' filing
+#' dates.
 #'
 #' @noRd
 #' @param history output from [company_history()]
 #' @return `history` with the computed rows appended
 add_derived_metrics <- function(history) {
-    history <- dplyr::bind_rows(history, total_debt(history))
+    history <- dplyr::bind_rows(history, total_debt(history), liquid_assets(history))
     dplyr::bind_rows(
         history,
-        combine_metrics(history, "net_debt", "total_debt", "cash", `-`),
+        combine_metrics(history, "net_debt", "total_debt", "liquid_assets", `-`),
         combine_metrics(history, "fcf", "operating_cash_flow", "capex", `-`),
         combine_metrics(history, "ebitda", "operating_income",
                         "depreciation_amortization", `+`))

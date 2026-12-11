@@ -20,3 +20,11 @@ First release.
 * Total debt now includes short-term borrowings (commercial paper) for
   companies whose current debt is only the current portion of long-term debt
   (e.g. Microsoft).
+
+# companyresearch 1.1.0
+
+* Net debt and ROIC's invested capital now subtract cash and short-term
+  investments, not cash alone. The reported total
+  (`CashCashEquivalentsAndShortTermInvestments`) is used when tagged; otherwise
+  short-term investments are added to cash. Cash-rich companies such as
+  Microsoft now show net cash.

@@ -38,8 +38,8 @@ no_data_note <- function(metric) {
 #' A metric can have several notes; a metric with no issues has none. A metric
 #' with no data gets only the `no_data` note.
 #'
-#' Short-term borrowings get no notes: companies report them only when they
-#' have any.
+#' Short-term borrowings and short-term investments get no notes: companies
+#' report them only when they have any.
 #'
 #' @param coverage Output of [history_coverage()].
 #' @return A tibble with one row per issue, in map order and then in the order
@@ -62,7 +62,9 @@ no_data_note <- function(metric) {
 #' }
 #' @export
 coverage_notes <- function(coverage) {
-    coverage <- dplyr::filter(coverage, metric != "short_term_borrowings")
+    optional <- c("short_term_borrowings", "short_term_investments",
+                  "cash_and_short_term_investments")
+    coverage <- dplyr::filter(coverage, !metric %in% optional)
     has_data <- coverage$n_q + coverage$n_fy + coverage$n_instant > 0
     latest <- if (any(has_data))
         max(coverage$last_end[has_data], na.rm = TRUE) else as.Date(NA)

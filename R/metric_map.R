@@ -10,6 +10,11 @@
 #' Cash falls back to the total including restricted cash, which slightly
 #' understates net debt (and so enterprise value).
 #'
+#' Net debt and invested capital subtract and short-term investments: the
+#' reported total (`CashCashEquivalentsAndShortTermInvestments`) when tagged,
+#' otherwise cash plus `short_term_investments` (a date without them counts as
+#' none). Long-term investments are not included.
+#'
 #' Short-term borrowings (commercial paper and similar) are added to total debt
 #' only when current debt comes from `LongTermDebtCurrent`, which excludes
 #' them; `DebtCurrent` already includes them. A date without short-term
@@ -74,6 +79,9 @@ metric_map <- function() {
         "dividends_paid", "us-gaap", "PaymentsOfDividends", 2L, "duration", "USD", TRUE,
         "cash", "us-gaap", "CashAndCashEquivalentsAtCarryingValue", 1L, "instant", "USD", FALSE,
         "cash", "us-gaap", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents", 2L, "instant", "USD", FALSE,
+        "short_term_investments", "us-gaap", "ShortTermInvestments", 1L, "instant", "USD", FALSE,
+        "short_term_investments", "us-gaap", "MarketableSecuritiesCurrent", 2L, "instant", "USD", FALSE,
+        "cash_and_short_term_investments", "us-gaap", "CashCashEquivalentsAndShortTermInvestments", 1L, "instant", "USD", FALSE,
         "total_assets", "us-gaap", "Assets", 1L, "instant", "USD", FALSE,
         "equity", "us-gaap", "StockholdersEquity", 1L, "instant", "USD", FALSE,
         "equity", "us-gaap",  "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest", 2L, "instant", "USD", FALSE,

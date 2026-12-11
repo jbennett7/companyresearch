@@ -34,6 +34,16 @@ AT&T), which understates return on equity.
 Cash falls back to the total including restricted cash, which slightly
 understates net debt (and so enterprise value).
 
+Net debt and invested capital subtract and short-term investments: the
+reported total (\code{CashCashEquivalentsAndShortTermInvestments}) when tagged,
+otherwise cash plus \code{short_term_investments} (a date without them counts as
+none). Long-term investments are not included.
+
+Short-term borrowings (commercial paper and similar) are added to total debt
+only when current debt comes from \code{LongTermDebtCurrent}, which excludes
+them; \code{DebtCurrent} already includes them. A date without short-term
+borrowings counts as none.
+
 \code{shares_outstanding} is the share count from each filing's cover page
 (\code{dei:EntityCommonStockSharesOutstanding}), as of a date shortly before
 filing. Companies with several share classes may report it only per class,

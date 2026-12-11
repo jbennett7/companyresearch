@@ -58,3 +58,11 @@ test_that("coverage_notes gives no notes for short-term borrowings", {
     cov <- dplyr::mutate(make_coverage()[5, ], metric = "short_term_borrowings")
     expect_identical(nrow(coverage_notes(cov)), 0L)
 })
+
+test_that("coverage_notes gives no notes for optional metrics", {
+    for (m in c("short_term_borrowings", "short_term_investments",
+                "cash_and_short_term_investments")) {
+        cov <- dplyr::mutate(make_coverage()[5, ], metric = m)
+        expect_identical(nrow(coverage_notes(cov)), 0L, info = m)
+    }
+})

@@ -1,7 +1,7 @@
 test_that("add_derived_metrics keeps the input rows unchanged", {
     h <- make_history()
     out <- add_derived_metrics(h)
-    expect_identical(nrow(out), 23L)
+    expect_identical(nrow(out), 24L)
     expect_identical(out[seq_len(nrow(h)), ], h)
 })
 
@@ -78,4 +78,45 @@ test_that("total_debt is first known when its last part is filed", {
     h <- debt_history("LongTermDebtCurrent", stb = 40)
     h$first_filed[h$metric == "short_term_borrowings"] <- as.Date("2026-03-01")
     expect_identical(total(h)$first_filed, as.Date("2026-03-01"))
+})
+
+cash_history <- function(sti = NULL, total = NULL) {
+    h <- tibble::tibble(metric = "cash", val = 100,
+                        tag = "CashAndCashEquivalentsAtCarryingValue")
+    if (!is.null(sti))
+        h <- tibble::add_row(h, metric = "short_term_investments", val = sti,
+                             tag = "ShortTermInvestments")
+    if (!is.null(total))
+        h <- tibble::add_row(h, metric = "cash_and_short_term_investments", val = total,
+                             tag = "CashCashEquivalentsAndShortTermInvestments")
+    dplyr::mutate(h, period = "instant", start = as.Date(NA), end = as.Date("2025-12-31"),
+                  source = "reported", filed = as.Date("2026-02-15"),
+                  first_filed = as.Date("2026-02-15")) |>
+        dplyr::select(metric, period, start, end, val, source, tag, filed, first_filed)
+}
+
+liquid <- function(h) dplyr::filter(add_derived_metrics(h), metric == "liquid_assets")
+
+test_that("liquid_assets uses the reported total when there is one", {
+    expect_equal(liquid(cash_history(sti = 40, total = 150))$val, 150)
+})
+
+test_that("liquid_assets add short-term investments to cash without a total", {
+    expect_equal(liquid(cash_history(sti = 40))$val, 140)
+})
+
+test_that("liquid_assets is cash alone when nothing else is reported", {
+    expect_equal(liquid(cash_history())$val, 100)
+})
+
+test_that("liquid_assets is first known when its last part is filed", {
+    h <- cash_history(sti = 40)
+    h$first_filed[h$metric == "short_term_investments"] <- as.Date("2026-03-01")
+    expect_identical(liquid(h)$first_filed, as.Date("2026-03-01"))
+})
+
+test_that("net_debt subtracts cash and short-term investments", {
+    h <- add_derived_metrics(dplyr::bind_rows(debt_history("DebtCurrent"),
+                                              cash_history(sti = 40)))
+    expect_equal(h$val[h$metric == "net_debt"], 1000 - 140)
 })
